@@ -13,7 +13,8 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 - Interaktivní strom (čtyři ukázkové generace, rodičovské a partnerské vazby, oddělené větve).
 - Založení, pojmenování, výběr a odstranění rodokmenu.
 - Evidence osob: vytvoření, úprava, odstranění a vyhledávání podle jména, místa nebo povolání. Oba seznamy lze řadit podle příjmení nebo data narození vzestupně a sestupně.
-- Údaje osoby: jméno, příjmení, pohlaví, narození, úmrtí, místo narození, povolání, typované poznámky, fotografie (lokálně zmenšená na max. 420 px).
+- Samostatný editor osoby s totožností a variantami jména, životními událostmi, rodinou a dalšími vztahy, typovanými poznámkami a přílohami.
+- Portréty se lokálně zmenšují na max. 420 px. Přílohy se ukládají v původní velikosti do úložiště prohlížeče. Pokud prohlížeč nepovolí IndexedDB, přílohy se ukládají do dostupné kapacity `localStorage`.
 - Světlý nebo tmavý režim se čtyřmi barevnými paletami; zvolené předvolby se ukládají do prohlížeče.
 - Přidávání nových příbuzných i vazeb mezi existujícími osobami; odstranění jednotlivých vazeb.
 - Základní kontrola vlastních, duplicitních a cyklických vztahů, počtu rodičů a pořadí dat narození/úmrtí.
@@ -21,12 +22,14 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 - Místní ukládání dat pomocí `localStorage` a načtení po návratu.
 
 ## Struktura
-- `index.html`: struktura obrazovek (rodokmen / osoby / nastavení).
+- `index.html`: struktura obrazovek včetně editoru osoby.
 - `css/themes.css`: barevné proměnné a světlé/tmavé varianty čtyř palet. Původní hnědá, béžová a krémová paleta zůstává výchozí.
 - `css/style.css`: vzhled a rozložení prvků, pracovní plocha na desktopu a základní adaptace na menší obrazovky.
 - `js/model.js`: datový model, příbuzenské vazby, kontroly a ukládání. Osoba má stabilní ID, vztahy odkazují na ID osob. Rodičovská vazba je orientovaná, partnerská je neorientovaná.
 - `js/tree.js`: výpočet generačních úrovní, vykreslení karet a spojnic, pohyb a zoom.
 - `js/app.js`: ovládání formulářů, navigace, seznamy a propojení UI s datovou vrstvou.
+- `js/person-editor.js` a `css/person-editor.css`: formulář pro úpravu osoby a jeho rozložení.
+- `js/person-files.js`: místní ukládání a načítání souborů připojených k osobě.
 - `tests/model.test.js`: základní automatické kontroly modelu a rozložení. Spusťte `node tests/model.test.js` (vyžaduje Node.js pouze pro testy).
 - `tests/tree-interaction.test.js`: jednotkové kontroly rozlišení kliknutí a tažení. Spusťte `node tests/tree-interaction.test.js`.
 - `tests/tree-layout.test.js`: kontrola středů vazeb, oddělení rodin a okrajů stromu. Spusťte `node tests/tree-layout.test.js`.
@@ -34,16 +37,16 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 ## Úpravy podle zpětné vazby
 - Rodičovské skupiny mají samostatné spojnice a trasy. Křížení různých rodin má mezeru; párová rodičovská linka vychází přesně ze středu tří proužků a leží pod nimi.
 - Oddálení končí při zobrazení celého stromu nebo vybrané větve.
-- Výběr osob používá příslušnou zelenou, růžovou nebo hnědou barvu.
+- Výběr osob používá příslušnou modrou, růžovou nebo neutrální barvu.
 - Na desktopu pracuje hlavní obrazovka s dostupnou výškou okna. Samostatně mohou scrollovat vnitřní seznam a detail.
 - Starší volný text poznámky se v nové verzi zobrazuje v typu Obecné; původní uložené rodokmeny nejsou nahrazeny.
 
 ## Hranice prototypu
-Tato verze není finální produkt. Záměrně neobsahuje import ani export GEDCOM (výstup 3 – 14. 2. 2027), cloudové přihlášení/synchronizaci ani výkonnostní ladění velkých rodokmenů (výstup 4 – 4. 4. 2027). Vertikální generační model požaduje, aby rodič byl o úroveň výše a partneři ve stejné úrovni; neobvyklé rodinné konfigurace budou vyžadovat obecnější vizualizaci. Prototyp pracuje maximálně se dvěma rodiči na osobu a nepodporuje rozlišení biologických/adoptivních vztahů ani úplné historické atributy GEDCOM. Malé displeje mají základní rozložení, nikoli odladěné finální mobilní rozhraní.
+Tato verze neobsahuje import ani export GEDCOM (výstup 3 – 14. 2. 2027), cloudové přihlášení ani synchronizaci. Generační model očekává, že rodič je o úroveň výše a partneři ve stejné úrovni. Osoba může mít nejvýše dva biologické nebo blíže neurčené rodiče a další vazby, například adoptivní. Jiné vztahy, třeba kmotrovství, jsou v evidenci osoby a neovlivňují rozložení stromu.
 
 ## Kontrola pro členy týmu před odevzdáním
 - Otevřít aplikaci, přidat prázdný rodokmen a alespoň dvě osoby, propojit je.
-- Upravit jméno, doplnit fotografii a poznámku, ověřit, že se zobrazí detail.
+- V Evidenci osob otevřít editor tlačítkem Upravit. Doplnit životní událost, poznámku a přílohu a po uložení ověřit jejich načtení.
 - Obnovit stránku, zkontrolovat přetrvání změn a přepnutí rodokmenu.
 - Vyzkoušet zrušení dialogu, odstranění vazby, zakázanou duplicitní vazbu, zoom a výběr větve.
 - Táhnout za prázdnou plochu i za jméno osoby: text se nesmí označovat a po dokončení tahu se nemá změnit vybraná osoba. Jednoduché kliknutí na osobu stále vybírá její detail.

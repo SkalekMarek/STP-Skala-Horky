@@ -1,0 +1,311 @@
+body.person-editing .topbar,
+body.person-editing main > .heading {
+  display: none;
+}
+
+body.person-editing main {
+  max-width: none;
+  padding: 0;
+}
+
+.person-editor form {
+  --editor-top: 89px;
+  --editor-nav-height: 0px;
+  min-height: 100dvh;
+}
+
+.editor-header {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.editor-header-inner,
+.editor-layout,
+.editor-error {
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: 32px;
+}
+
+.editor-header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  min-height: 88px;
+  padding-block: 12px;
+}
+
+.editor-heading {
+  min-width: 0;
+}
+
+.editor-heading h1 {
+  overflow: hidden;
+  font: 29px/1.2 var(--serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--brown-deep);
+}
+
+.editor-back,
+.editor-action {
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--brown);
+  text-align: left;
+}
+
+.editor-back {font-size: 13px}
+.editor-back span:first-child {margin-right: 4px}
+.person-editor input.sr-only {width: 1px;height: 1px;padding: 0;border: 0}
+.editor-back:hover,
+.editor-action:hover {text-decoration: underline}
+
+.editor-error {
+  padding-block: 7px 12px;
+  overflow-wrap: anywhere;
+  color: var(--danger-text);
+}
+
+.editor-layout {
+  display: grid;
+  grid-template-columns: 175px minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+  padding-block: 28px 56px;
+}
+
+.editor-nav {
+  position: sticky;
+  top: calc(var(--editor-top) + 24px);
+  display: grid;
+  gap: 2px;
+}
+
+.editor-nav button {
+  border: 0;
+  border-left: 2px solid transparent;
+  padding: 9px 13px;
+  background: none;
+  color: var(--muted);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.editor-nav button:hover {background: var(--hover)}
+.editor-nav button[aria-current] {
+  border-color: var(--focus);
+  color: var(--brown-deep);
+  font-weight: 600;
+}
+
+.editor-content {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.editor-section {
+  padding: 24px 28px 28px;
+  scroll-margin-top: calc(var(--editor-top) + var(--editor-nav-height) + 12px);
+}
+
+.editor-section + .editor-section {border-top: 1px solid var(--line)}
+.editor-section h2 {
+  margin-bottom: 17px;
+  font: 24px/1.2 var(--serif);
+  color: var(--brown-deep);
+}
+
+.editor-section h3 {
+  margin-bottom: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brown-deep);
+}
+
+.editor-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 24px;
+}
+
+.editor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.editor-fields label {margin: 0}
+.editor-fields :is(input, select, textarea) {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.editor-fields .editor-check {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  gap: 8px;
+  min-height: 38px;
+}
+
+.editor-check input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent-fill);
+}
+
+.record-wide {grid-column: 1 / -1}
+.editor-subsection {margin-top: 20px}
+.editor-extra {margin-top: 18px}
+.editor-extra > summary {
+  width: fit-content;
+  padding: 3px 0;
+  color: var(--brown);
+  cursor: pointer;
+}
+.editor-extra > .editor-fields {margin-top: 10px}
+
+.editor-portrait {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.person-editor label.editor-file-button {
+  display: inline-flex;
+  margin: 0;
+  border: 1px solid var(--line-dark);
+  border-radius: 5px;
+  padding: 6px 10px;
+  background: var(--paper);
+  color: var(--brown);
+  cursor: pointer;
+}
+
+.editor-file-button:hover {background: var(--hover)}
+.editor-portrait div:has(#personPortrait:focus-visible) .editor-file-button,
+.editor-upload:has(#personAttachments:focus-visible) .editor-file-button {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.editor-portrait .editor-action {margin-left: 8px}
+
+.record-list:not(:empty),
+.attachment-list:not(:empty) {
+  margin-bottom: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.record-row {
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.record-row summary {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.record-row summary::-webkit-details-marker {display: none}
+.record-row summary::before {
+  width: 6px;
+  height: 6px;
+  border-right: 1px solid var(--muted);
+  border-bottom: 1px solid var(--muted);
+  transform: rotate(-45deg);
+  content: '';
+}
+
+.record-row[open] summary::before {transform: rotate(45deg) translateY(-2px)}
+.record-row summary:hover,
+.record-row[open] summary {background: var(--subtle)}
+.record-title, .record-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.record-title {color: var(--text);font-weight: 600}
+.record-summary {color: var(--muted);font-size: 12px}
+.record-body {padding: 14px 8px}
+.record-body .editor-action {margin-top: 8px;font-size: 12px}
+
+.attachment-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attachment-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.attachment-name {min-width: 0;overflow-wrap: anywhere}
+.attachment-name small {display: block;color: var(--muted)}
+.attachment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+}
+.editor-upload {display: flex;align-items: center;flex-wrap: wrap;gap: 8px 12px}
+
+@media (max-width: 850px) {
+  .editor-header-inner,.editor-layout,.editor-error {padding-inline: 20px}
+  .editor-layout {grid-template-columns: 140px minmax(0, 1fr);gap: 16px}
+  .editor-section {padding-inline: 20px}
+}
+
+@media (max-width: 640px) {
+  .person-editor form {--editor-nav-height: 42px}
+  .editor-header-inner {gap: 8px}
+  .editor-header-inner,.editor-layout,.editor-error {padding-inline: 12px}
+  .editor-heading h1 {font-size: 22px}
+  .editor-header .btn {padding: 6px 8px;font-size: 12px}
+  .editor-layout {display: block;padding-top: 0}
+  .editor-nav {
+    top: var(--editor-top);
+    z-index: 3;
+    display: flex;
+    gap: 0;
+    height: var(--editor-nav-height);
+    margin-inline: -12px;
+    padding-inline: 8px;
+    overflow: auto hidden;
+    background: var(--page);
+    border-bottom: 1px solid var(--line);
+  }
+  .editor-nav button {border-left: 0;border-bottom: 2px solid transparent;padding: 7px 8px;font-size: 12px}
+  .editor-content {margin-top: 10px}
+  .editor-section {padding: 18px 14px}
+  .editor-identity {grid-template-columns: 1fr;gap: 12px}
+  .editor-portrait {flex-direction: row;align-items: center}
+}
+
+@media (max-width: 380px) {
+  .record-row summary {grid-template-columns: 8px minmax(0, 1fr)}
+  .record-summary {grid-column: 2;align-self: start}
+  .record-row summary {row-gap: 0}
+}

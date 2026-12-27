@@ -35,3 +35,38 @@ assert.deepEqual(M.notesOf(M.person({notes})),notes);
 const oldDb={version:2,active:t.id,trees:[t]};storage.v=JSON.stringify(oldDb);assert.deepEqual(M.load(storage).preferences,M.preferences());
 const preferred={...oldDb,preferences:{theme:'dark',palette:'navy',sort:'birthDesc'}};M.save(preferred,storage);assert.deepEqual(M.load(storage).preferences,preferred.preferences);
 console.log('Řazení, poznámky a předvolby: kontroly prošly.');
+
+// Rozšířený editor používá i starší údaje a mění osobu a vazby v jednom kroku.
+const family=M.sample();
+const eva=M.get(family,'p6');
+assert.deepEqual(M.eventsOf(eva),[
+  {type:'birth',date:'1962-01-17',place:'Kolín'},
+  {type:'occupation',title:'Knihovnice'}
+]);
+const edited=M.withEvents({...eva,names:[{type:'birth',last:'Dvořáková'}],
+  attachments:[{id:'priloha',name:'Fotografie.jpg',size:30}]},[
+  {type:'birth',date:'kolem 1962',place:'Kolín'},
+  {type:'occupation',title:'Knihovnice',date:'1980–2000'},
+  {type:'death',date:'2020'}
+]);
+const evaRelations=M.relationsOf(family,eva.id);
+const patch=[
+  ...evaRelations,
+  {kind:'association',a:'p1',b:eva.id,label:'Kmotrovství'},
+  {kind:'parent',a:'p1',b:eva.id,type:'adoptive'}
+];
+const updated=M.replacePerson(family,edited,patch);
+assert.equal(M.get(updated,eva.id).birth,'kolem 1962');
+assert.equal(M.get(updated,eva.id).job,'Knihovnice');
+assert.deepEqual(M.get(updated,eva.id).attachments,edited.attachments);
+assert.equal(M.lifespan(edited),'1962 – 2020');
+assert.equal(M.get(family,eva.id).birth,'1962-01-17');
+assert.deepEqual(M.generations(updated),M.generations(family));
+assert(M.relationsOf(updated,eva.id).some(r=>r.label==='Kmotrovství'));
+assert.throws(()=>M.replacePerson(family,edited,[...patch,{kind:'parent',a:'p12',b:eva.id}]),/nejvýše/);
+assert.deepEqual(M.relationsOf(family,eva.id),evaRelations);
+assert.throws(()=>M.validatePerson(M.withEvents(eva,[{type:'birth',date:'1900-02-29'}])),/Neplatné datum/);
+assert.doesNotThrow(()=>M.validatePerson(M.withEvents(eva,[{type:'birth',date:'2000-02-29'},{type:'death',date:'2000-02'}])));
+assert.throws(()=>M.validatePerson(M.withEvents(eva,[{type:'birth',date:'2000'},{type:'birth',date:'2001'}])),/jen jednu/);
+assert.deepEqual(M.eventsOf(M.withEvents(eva,[])),[]);
+console.log('Editor osoby: starší údaje, data událostí a rozšířené vztahy prošly kontrolou.');
