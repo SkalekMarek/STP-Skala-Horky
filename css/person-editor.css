@@ -168,12 +168,13 @@ body.person-editing main {
   grid-template-columns: minmax(0, 1fr) minmax(100px, 146px);
   gap: 10px 12px;
 }
-.event-date-fields > label {text-align: center}
+.event-date-fields > label {text-align: left; min-width:0}
 .editor-fields .event-date-fields > label select {
   height: 40px;
-  text-align: center;
-  text-align-last: center;
+  text-align: left;
+  text-align-last: left;
 }
+.editor-fields .event-date-fields > label select option {text-align:left}
 
 .calendar-field {position: relative;min-width: 0}
 .calendar-anchor {
