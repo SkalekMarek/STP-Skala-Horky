@@ -58,7 +58,9 @@
           input('date','Období',data.date,'maxlength="80"')+
           input('first','Jméno',data.first,'maxlength="80"')+
           input('last','Příjmení',data.last,'maxlength="80"');
-        case 'event': return choice('type','Typ události',{'':'Vyberte…',...M.EVENT_TYPES},data.type)+
+        case 'event': return (data.type
+          ?`<input type="hidden" name="type" value="${esc(data.type)}">`
+          :choice('type','Typ události',{'':'Vyberte…',...M.EVENT_TYPES}))+
           input('date','Datum',data.date,'maxlength="80" placeholder="Např. 1840 nebo kolem 1840"')+
           input('title','Upřesnění',data.title,'maxlength="120"')+
           input('place','Místo',data.place,'maxlength="160"')+
@@ -179,7 +181,6 @@
         address:person.addresses,website:person.websites,attribute:person.attributes};
       for(const [kind,rows] of Object.entries(groups))for(const data of rows||[])appendRow(kind,data);
       $('personExtraDetails').open=false;
-      setActiveSection('identity');
       renderPortrait();renderAttachments();showError();
       saveButton.disabled=false;
     }
@@ -236,13 +237,6 @@
       return M.withEvents(person,readEvents());
     }
 
-    function setActiveSection(section){
-      for(const button of form.querySelectorAll('[data-jump]')){
-        if(button.dataset.jump===section)button.setAttribute('aria-current','location');
-        else button.removeAttribute('aria-current');
-      }
-    }
-
     async function download(id){
       const info=session.attachments.find(file=>file.id===id);
       if(!info)return;
@@ -260,11 +254,8 @@
       if(!session)return;
       const button=event.target.closest('button');
       if(!button)return;
-      const {jump,addRow,download:fileId,removeFile}=button.dataset;
-      if(jump){
-        setActiveSection(jump);
-        $(`editor-${jump}`).scrollIntoView({block:'start'});
-      }else if(addRow){
+      const {addRow,download:fileId,removeFile}=button.dataset;
+      if(addRow){
         session.dirty=true;appendRow(addRow,{},true);
       }else if(button.hasAttribute('data-remove-row')){
         const row=button.closest('[data-row]'), kind=row.dataset.row;

@@ -10,7 +10,6 @@ body.person-editing main {
 
 .person-editor form {
   --editor-top: 89px;
-  --editor-nav-height: 0px;
   min-height: 100dvh;
 }
 
@@ -25,7 +24,7 @@ body.person-editing main {
 .editor-header-inner,
 .editor-layout,
 .editor-error {
-  max-width: 1160px;
+  max-width: 880px;
   margin-inline: auto;
   padding-inline: 32px;
 }
@@ -45,7 +44,8 @@ body.person-editing main {
 
 .editor-heading h1 {
   overflow: hidden;
-  font: 29px/1.2 var(--serif);
+  font: 650 30px/1.2 var(--font);
+  letter-spacing: -.025em;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--brown-deep);
@@ -73,35 +73,7 @@ body.person-editing main {
 }
 
 .editor-layout {
-  display: grid;
-  grid-template-columns: 175px minmax(0, 1fr);
-  gap: 36px;
-  align-items: start;
-  padding-block: 28px 56px;
-}
-
-.editor-nav {
-  position: sticky;
-  top: calc(var(--editor-top) + 24px);
-  display: grid;
-  gap: 2px;
-}
-
-.editor-nav button {
-  border: 0;
-  border-left: 2px solid transparent;
-  padding: 9px 13px;
-  background: none;
-  color: var(--muted);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.editor-nav button:hover {background: var(--hover)}
-.editor-nav button[aria-current] {
-  border-color: var(--focus);
-  color: var(--brown-deep);
-  font-weight: 600;
+  padding-block: 24px 48px;
 }
 
 .editor-content {
@@ -113,13 +85,13 @@ body.person-editing main {
 
 .editor-section {
   padding: 24px 28px 28px;
-  scroll-margin-top: calc(var(--editor-top) + var(--editor-nav-height) + 12px);
 }
 
+.editor-section :focus {scroll-margin-top: calc(var(--editor-top) + 12px)}
 .editor-section + .editor-section {border-top: 1px solid var(--line)}
 .editor-section h2 {
   margin-bottom: 17px;
-  font: 24px/1.2 var(--serif);
+  font: 650 21px/1.3 var(--font);
   color: var(--brown-deep);
 }
 
@@ -145,7 +117,7 @@ body.person-editing main {
 }
 
 .editor-fields label {margin: 0}
-.editor-fields :is(input, select, textarea) {
+.editor-fields :is(input, select, textarea):not([type="hidden"]) {
   display: block;
   margin-top: 4px;
   font-size: 14px;
@@ -274,31 +246,15 @@ body.person-editing main {
 
 @media (max-width: 850px) {
   .editor-header-inner,.editor-layout,.editor-error {padding-inline: 20px}
-  .editor-layout {grid-template-columns: 140px minmax(0, 1fr);gap: 16px}
   .editor-section {padding-inline: 20px}
 }
 
 @media (max-width: 640px) {
-  .person-editor form {--editor-nav-height: 42px}
   .editor-header-inner {gap: 8px}
   .editor-header-inner,.editor-layout,.editor-error {padding-inline: 12px}
-  .editor-heading h1 {font-size: 22px}
+  .editor-heading h1 {font-size: 23px}
   .editor-header .btn {padding: 6px 8px;font-size: 12px}
-  .editor-layout {display: block;padding-top: 0}
-  .editor-nav {
-    top: var(--editor-top);
-    z-index: 3;
-    display: flex;
-    gap: 0;
-    height: var(--editor-nav-height);
-    margin-inline: -12px;
-    padding-inline: 8px;
-    overflow: auto hidden;
-    background: var(--page);
-    border-bottom: 1px solid var(--line);
-  }
-  .editor-nav button {border-left: 0;border-bottom: 2px solid transparent;padding: 7px 8px;font-size: 12px}
-  .editor-content {margin-top: 10px}
+  .editor-layout {padding-top: 12px}
   .editor-section {padding: 18px 14px}
   .editor-identity {grid-template-columns: 1fr;gap: 12px}
   .editor-portrait {flex-direction: row;align-items: center}
