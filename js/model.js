@@ -16,6 +16,8 @@
   const DATE_PREFIXES = Object.freeze({about:'kolem',before:'před',until:'do',after:'po',since:'od'});
   const PARENT_TYPES = Object.freeze({ biological:'Biologická', adoptive:'Adoptivní', step:'Nevlastní', foster:'Pěstounská', other:'Jiná' });
   const PARTNER_TYPES = Object.freeze({ married:'Manželství', registered:'Registrované partnerství', unmarried:'Nesezdané partnerství', divorced:'Rozvedení', other:'Jiná' });
+  const childLabel=person=>person?.sex==='male'?'Syn':person?.sex==='female'?'Dcera':'Dítě';
+  const relationTypeLabel=(kind,type)=>kind==='partner'?PARTNER_TYPES[type]:type==='biological'?'':PARENT_TYPES[type];
   const SORTS = Object.freeze({ nameAsc:'Příjmení A–Z', nameDesc:'Příjmení Z–A', birthAsc:'Nejstarší narození', birthDesc:'Nejmladší narození' });
   const PALETTES = Object.freeze({ classic:'Klasická hnědá', forest:'Lesní zelená', navy:'Námořnická modrá', plum:'Vínová' });
   const notesOf = p => {const a=Array.isArray(p?.notes)?p.notes:(p?.note?[{type:'general',text:p.note}]:[]);return a.filter(n=>n&&typeof n.text==='string'&&n.text.trim()).map(n=>({type:Object.hasOwn(NOTE_TYPES,n.type)?n.type:'general',text:n.text}));};
@@ -186,7 +188,7 @@
   function addRelation(t,kind,a,b,details={}){
     if(!['parent','partner','association'].includes(kind))throw Error('Neplatný druh vztahu.');
     if(a===b||!get(t,a)||!get(t,b))throw Error('Vyberte dvě různé osoby.');
-    const {type,label='',note=''}=details;
+    const {type=kind==='parent'&&!details.id?'biological':undefined,label='',note=''}=details;
     if(kind==='association'&&!label.trim())throw Error('U jiné vazby vyplňte její název.');
     const same=t.relations.some(r=>{
       if(r.kind!==kind)return false;
@@ -219,9 +221,6 @@
     return next;
   }
   function removePerson(t,i){t.persons=t.persons.filter(p=>p.id!==i);t.relations=t.relations.filter(r=>r.a!==i&&r.b!==i);}
-  function descendants(t,start){const found=new Set([start]),q=[start];for(let i=0;i<q.length;i++){for(const r of t.relations){if(r.kind==='parent'&&r.a===q[i]&&!found.has(r.b)){found.add(r.b);q.push(r.b);}}}return found;}
-  function ancestors(t,start){const found=new Set([start]),q=[start];for(let i=0;i<q.length;i++){for(const r of t.relations){if(r.kind==='parent'&&r.b===q[i]&&!found.has(r.a)){found.add(r.a);q.push(r.a);}}}return found;}
-  function branch(t,start){const ids=new Set([...ancestors(t,start),...descendants(t,start)]);for(const r of t.relations){if(r.kind==='partner'&&(ids.has(r.a)||ids.has(r.b))){ids.add(r.a);ids.add(r.b);}}return {...t,persons:t.persons.filter(p=>ids.has(p.id)),relations:t.relations.filter(r=>ids.has(r.a)&&ids.has(r.b))};}
-  const api={KEY,NOTE_TYPES,NAME_TYPES,EVENT_TYPES,DATE_PRECISIONS,PARENT_TYPES,PARTNER_TYPES,SORTS,PALETTES,notesOf,preferences,sortPersons,id,person,tree,fullname,get,year,formatDate,splitDate,calendarParts,isoDate,isDateRange,eventDate,eventDateDisplay,lifespan,eventsOf,withEvents,relationsOf,related,sample,fresh,load,save,validatePerson,generations,addRelation,replacePerson,removePerson,ancestors,descendants,branch};
+  const api={KEY,NOTE_TYPES,NAME_TYPES,EVENT_TYPES,DATE_PRECISIONS,PARENT_TYPES,PARTNER_TYPES,SORTS,PALETTES,childLabel,relationTypeLabel,notesOf,preferences,sortPersons,id,person,tree,fullname,get,year,formatDate,splitDate,calendarParts,isoDate,isDateRange,eventDate,eventDateDisplay,lifespan,eventsOf,withEvents,relationsOf,related,sample,fresh,load,save,validatePerson,generations,addRelation,replacePerson,removePerson};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Model=api;
 })(globalThis);

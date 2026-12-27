@@ -11,10 +11,16 @@ assert.throws(()=>M.addRelation(t,'parent','p12','p1'),/rozpor|cyklus/);
 assert.throws(()=>M.addRelation(t,'parent','p3','p5'),/nejvýše/);
 assert.throws(()=>M.validatePerson(M.person({first:'X',birth:'2000-01-01',death:'1999-12-31'})),/úmrtí/);
 assert.throws(()=>M.validatePerson(M.person()),/jméno/);
-const x=M.person({first:'Dana',last:'Testovací'});t.persons.push(x);M.addRelation(t,'parent','p11',x.id);assert(M.descendants(t,'p8').has(x.id));
+const x=M.person({first:'Dana',last:'Testovací',sex:'female'});t.persons.push(x);
+const child=M.addRelation(t,'parent','p11',x.id);
+assert.equal(child.type,'biological');
+assert.equal(M.relationTypeLabel(child.kind,child.type),'');
+assert.equal(M.childLabel(x),'Dcera');
+assert.equal(M.childLabel(M.get(t,'p11')),'Dcera');
+assert.equal(M.childLabel(M.get(t,'p12')),'Syn');
+assert.equal(M.childLabel(), 'Dítě');
 M.removePerson(t,x.id);assert(!M.get(t,x.id));assert(!t.relations.some(r=>r.a===x.id||r.b===x.id));
 const db={version:2,active:t.id,trees:[t],preferences:M.preferences()}, storage={v:null,setItem(k,v){this.v=v},getItem(){return this.v}};M.save(db,storage);assert.deepEqual(M.load(storage),db);
-assert(M.branch(t,'p6').persons.length<t.persons.length);
 console.log('Datový model: všechny základní kontroly prošly.');
 // Ověření čistého výpočtu rozmístění, bez prohlížeče.
 global.Model=M;require('../js/tree');const l=global.TreeUI.layout(t);assert.equal(l.pos.size,t.persons.length);assert(l.width>0&&l.height>0);

@@ -124,8 +124,9 @@
           break;
         case 'relation':
           label=session.people[data.other]||'Nová vazba';
+          const role=data.role==='child'?M.childLabel(M.get(session.tree,data.other)):roles[data.role];
           description=data.role==='association'?data.label||roles.association:
-            [roles[data.role],typesFor(data.role)[data.type]].filter(Boolean).join(' · ');
+            [role,M.relationTypeLabel(data.role,data.type)].filter(Boolean).join(' · ');
           break;
         case 'note':
           label=M.NOTE_TYPES[data.type];
@@ -140,11 +141,18 @@
     }
 
     function relationFields(row){
-      const role=row.querySelector('[name="role"]').value;
+      const roleInput=row.querySelector('[name="role"]'), role=roleInput.value;
+      const other=M.get(session.tree,row.querySelector('[name="other"]').value);
+      roleInput.querySelector('[value="child"]').textContent=M.childLabel(other);
       const type=row.querySelector('[name="type"]'), label=row.querySelector('[name="label"]');
       type.closest('label').hidden=!role||role==='association';
       label.closest('label').hidden=role!=='association';
-      type.innerHTML=options({'':'Neuvedeno',...typesFor(role)},type.value);
+      const group=role==='child'?'parent':role;
+      const previousGroup=row.dataset.relationGroup;
+      const newParent=group==='parent'&&previousGroup!==group&&(previousGroup!==undefined||!row.dataset.relationId);
+      const value=newParent?'biological':type.value;
+      type.innerHTML=options({'':'Neuvedeno',...typesFor(role)},value);
+      row.dataset.relationGroup=group;
     }
 
     function appendRow(kind,data={},expanded=false){
@@ -298,7 +306,7 @@
       session.dirty=true;showError();
       const row=event.target.closest('[data-row]');
       if(row){
-        if(row.dataset.row==='relation'&&event.target.name==='role')relationFields(row);
+        if(row.dataset.row==='relation'&&['role','other'].includes(event.target.name))relationFields(row);
         updateSummary(row);
       }
       if(['identity-first','identity-last','identity-sex'].includes(event.target.name)){

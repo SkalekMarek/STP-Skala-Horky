@@ -18,7 +18,7 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 - Světlý nebo tmavý režim se čtyřmi barevnými paletami; zvolené předvolby se ukládají do prohlížeče.
 - Přidávání nových příbuzných i vazeb mezi existujícími osobami; odstranění jednotlivých vazeb.
 - Základní kontrola vlastních, duplicitních a cyklických vztahů, počtu rodičů a pořadí dat narození/úmrtí.
-- Výběr osoby, zobrazení jejího detailu, přiblížení/oddálení, pohyb po plátně a zaměření na větev předků a potomků s partnery.
+- Výběr osoby, zobrazení jejího detailu, přiblížení/oddálení, pohyb po plátně a zobrazení stromu na celou obrazovku.
 - Místní ukládání dat pomocí `localStorage` a načtení po návratu.
 
 ## Struktura
@@ -36,7 +36,7 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 
 ## Úpravy podle zpětné vazby
 - Rodičovské skupiny mají samostatné spojnice a trasy. Křížení různých rodin má mezeru; párová rodičovská linka vychází přesně ze středu tří proužků a leží pod nimi.
-- Oddálení končí při zobrazení celého stromu nebo vybrané větve.
+- Oddálení končí při zobrazení celého stromu.
 - Výběr osob používá příslušnou modrou, růžovou nebo neutrální barvu.
 - Na desktopu pracuje hlavní obrazovka s dostupnou výškou okna. Samostatně mohou scrollovat vnitřní seznam a detail.
 - Starší volný text poznámky se v nové verzi zobrazuje v typu Obecné; původní uložené rodokmeny nejsou nahrazeny.
@@ -48,7 +48,7 @@ Tato verze neobsahuje import ani export GEDCOM (výstup 3 – 14. 2. 2027), clou
 - Otevřít aplikaci, přidat prázdný rodokmen a alespoň dvě osoby, propojit je.
 - V Evidenci osob otevřít editor tlačítkem Upravit. Doplnit životní událost, poznámku a přílohu a po uložení ověřit jejich načtení.
 - Obnovit stránku, zkontrolovat přetrvání změn a přepnutí rodokmenu.
-- Vyzkoušet zrušení dialogu, odstranění vazby, zakázanou duplicitní vazbu, zoom a výběr větve.
+- Vyzkoušet zrušení dialogu, odstranění vazby, zakázanou duplicitní vazbu, zoom a režim celé obrazovky.
 - Táhnout za prázdnou plochu i za jméno osoby: text se nesmí označovat a po dokončení tahu se nemá změnit vybraná osoba. Jednoduché kliknutí na osobu stále vybírá její detail.
 - Ověřit vzhled alespoň na jednom běžném školním notebooku, včetně velikosti okna a zoomu prohlížeče.
 - Přepnout světlý/tmavý motiv, vyzkoušet všechny palety a ověřit, že po obnovení zůstane motiv i řazení zachované.
