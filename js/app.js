@@ -71,9 +71,51 @@
     const t=current(),p=M.get(t,selected),panel=$('inspector');
     panel.hidden=!p;
     if(!p){panel.replaceChildren();return;}
-    const rs=M.relationsOf(t,p.id).sort((a,b)=>relationLabel(a,p.id).localeCompare(relationLabel(b,p.id),'cs'));
-    const info=[['Datum narození',fmtDate(p.birth)],['Datum úmrtí',p.death?fmtDate(p.death):'Neuvedeno'],['Místo narození',p.place||'Neuvedeno'],['Povolání',p.job||'Neuvedeno']];
-    panel.innerHTML=`<div class="inspector-header"><h2>Detail osoby</h2><button class="icon-btn" data-action="deselect" aria-label="Zavřít detail" title="Zavřít detail">×</button></div><div class="inspector-content"><div class="profile">${avatar(p,true)}<h3>${esc(M.fullname(p))}</h3><p>${esc(M.lifespan(p))}</p><button class="btn secondary slim" data-edit="${esc(p.id)}">Upravit osobu</button></div><div class="detail-section"><h3>ZÁKLADNÍ ÚDAJE</h3><dl class="detail-grid">${info.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div><div class="detail-section"><h3>RODINA A VZTAHY</h3>${rs.length?rs.map(r=>{const other=M.get(t,M.related(r,p.id));return other?`<div class="relation-row"><button class="link-person" data-person="${esc(other.id)}" title="${esc(M.fullname(other))}">${esc(M.fullname(other))}</button><span>${esc(relationLabel(r,p.id))}</span><button class="unlink" data-unlink="${esc(r.id)}" aria-label="Odstranit vazbu s osobou ${esc(M.fullname(other))}" title="Odstranit vazbu">×</button></div>`:'';}).join(''):'<p>Žádné rodinné vazby.</p>'}<div class="detail-actions"><button class="btn secondary slim" data-action="link">＋ Přidat vazbu</button><button class="btn secondary slim" data-action="relative">＋ Přidat příbuzného</button></div></div><div class="detail-section"><h3>POZNÁMKY</h3>${M.notesOf(p).length?M.notesOf(p).map(n=>`<div class="typed-note"><span class="note-type">${esc(M.NOTE_TYPES[n.type])}</span><p>${esc(n.text)}</p></div>`).join(''):'<p>Bez poznámek.</p>'}</div><div class="detail-actions"><button class="btn danger slim" data-action="delete">Odstranit osobu</button></div></div>`;
+    const birth=p.birth?.trim(), death=p.death?.trim();
+    const years=[M.year(birth),M.year(death)].filter(Boolean).join(' – ');
+    const info=[
+      ['Datum narození',birth?fmtDate(birth):''],
+      ['Datum úmrtí',death?fmtDate(death):''],
+      ['Místo narození',p.place?.trim()],
+      ['Povolání',p.job?.trim()]
+    ].filter(([,value])=>value);
+    const notes=M.notesOf(p);
+    const relations=M.relationsOf(t,p.id).sort((a,b)=>relationLabel(a,p.id).localeCompare(relationLabel(b,p.id),'cs')).map(r=>{
+      const other=M.get(t,M.related(r,p.id));
+      if(!other)return '';
+      const name=esc(M.fullname(other));
+      return `<div class="relation-row">
+        <button class="link-person" data-person="${esc(other.id)}" title="${name}">${name}</button>
+        <span>${esc(relationLabel(r,p.id))}</span>
+        <button class="unlink" data-unlink="${esc(r.id)}" aria-label="Odstranit vazbu s osobou ${name}" title="Odstranit vazbu">×</button>
+      </div>`;
+    }).join('');
+    panel.innerHTML=`
+      <div class="inspector-header">
+        <h2>Detail osoby</h2>
+        <button class="icon-btn" data-action="deselect" aria-label="Zavřít detail" title="Zavřít detail">×</button>
+      </div>
+      <div class="inspector-content">
+        <div class="profile">
+          ${avatar(p,true)}<h3>${esc(M.fullname(p))}</h3>
+          ${years?`<p>${esc(years)}</p>`:''}
+          <button class="btn secondary slim" data-edit="${esc(p.id)}">Upravit osobu</button>
+        </div>
+        ${info.length?`<div class="detail-section"><h3>ZÁKLADNÍ ÚDAJE</h3><dl class="detail-grid">
+          ${info.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}
+        </dl></div>`:''}
+        <div class="detail-section">
+          ${relations?`<h3>RODINA A VZTAHY</h3>${relations}`:''}
+          <div class="detail-actions">
+            <button class="btn secondary slim" data-action="link">＋ Přidat vazbu</button>
+            <button class="btn secondary slim" data-action="relative">＋ Přidat příbuzného</button>
+          </div>
+        </div>
+        ${notes.length?`<div class="detail-section"><h3>POZNÁMKY</h3>
+          ${notes.map(note=>`<div class="typed-note"><span class="note-type">${esc(M.NOTE_TYPES[note.type])}</span><p>${esc(note.text)}</p></div>`).join('')}
+        </div>`:''}
+        <div class="detail-actions"><button class="btn danger slim" data-action="delete">Odstranit osobu</button></div>
+      </div>`;
   }
   function draw(fit=false){const t=current();const shown=viewMode==='branch'&&selected?M.branch(t,selected):t;view.render(shown,selected,fit);$('viewMode').value=viewMode;}
   function refresh(fit=false){updateHeader();sideList();table();inspector();draw(fit);if(page==='nastaveni'){const t=current();$('settingsName').value=t.name;$('settingsNote').value=t.description;}}
