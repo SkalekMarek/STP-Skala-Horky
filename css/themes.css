@@ -10,3 +10,13 @@
 :root[data-theme="dark"][data-palette="forest"]{--page:#1a221e;--paper:#222c25;--line:#3c4b40;--line-dark:#647b66;--text:#e5eee4;--muted:#afc0af;--brown:#a9cba4;--brown-deep:#deebd8;--brown-light:#a4bea3;--topbar:#29392e;--accent-fill:#45674d;--accent-hover:#537b5b;--brand-mark:#d1e6b9;--nav-muted:#cbdac8;--focus:#88b17d;--focus-halo:#88b17d44;--hover:#334337;--subtle:#2a382e;--field:#1e2822;--grid-bg:#1e2821;--grid-dot:#435246;--node-bg:#29362d;--node-line:#506654;--parent-edge:#9aab96;--partner-edge:#b9977b;--toast-bg:#354c3c}
 :root[data-theme="dark"][data-palette="navy"]{--page:#19212a;--paper:#222d38;--line:#3e4d5b;--line-dark:#63788c;--text:#e5edf6;--muted:#acbccb;--brown:#9dbddd;--brown-deep:#dce8f5;--brown-light:#a1b9cc;--topbar:#27394b;--accent-fill:#426989;--accent-hover:#4d7a9c;--brand-mark:#d6e7f6;--nav-muted:#ccdcea;--focus:#7eaed6;--focus-halo:#7eaed644;--hover:#334657;--subtle:#2a3948;--field:#1d2732;--grid-bg:#1e2833;--grid-dot:#46596a;--node-bg:#2b3846;--node-line:#526579;--parent-edge:#9eaebd;--partner-edge:#c29e85;--toast-bg:#334a60}
 :root[data-theme="dark"][data-palette="plum"]{--page:#251d24;--paper:#302630;--line:#4e3d4a;--line-dark:#806176;--text:#f0e6ed;--muted:#c0aabb;--brown:#deb1c6;--brown-deep:#f1dce9;--brown-light:#c6a4b7;--topbar:#3c2a38;--accent-fill:#82516b;--accent-hover:#975f7f;--brand-mark:#f0cce1;--nav-muted:#e3c9d8;--focus:#d492b7;--focus-halo:#d492b744;--hover:#493642;--subtle:#3c2c39;--field:#2a2029;--grid-bg:#2a202a;--grid-dot:#554050;--node-bg:#382b36;--node-line:#71556a;--parent-edge:#af95a6;--partner-edge:#c29b82;--toast-bg:#55394c}
+
+/* Karty zůstávají barevně rozlišené i při změně režimu nebo palety. */
+:root {
+  --male-card:#e4f2ff;--male-card-hover:#d6eafe;--male-card-ink:#193f65;--male-card-muted:#385f82;
+  --female-card:#fce8f1;--female-card-hover:#f8dcea;--female-card-ink:#662c49;--female-card-muted:#7e4c64;
+}
+:root[data-theme="dark"] {
+  --male-card:#2d465e;--male-card-hover:#36536e;--male-card-ink:#e0eefc;--male-card-muted:#b8cfe4;
+  --female-card:#50374a;--female-card-hover:#5c4055;--female-card-ink:#f7e4ef;--female-card-muted:#ddbed2;
+}

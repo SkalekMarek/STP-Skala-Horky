@@ -11,7 +11,7 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 
 ## Funkce této verze
 - Interaktivní strom (čtyři ukázkové generace, rodičovské a partnerské vazby, oddělené větve).
-- Založení, pojmenování, výběr a odstranění rodokmenu.
+- Založení, pojmenování a výběr rodokmenu.
 - Evidence osob: vytvoření, úprava, odstranění a vyhledávání podle jména, místa nebo povolání. Oba seznamy lze řadit podle příjmení nebo data narození vzestupně a sestupně.
 - Údaje osoby: jméno, příjmení, pohlaví, narození, úmrtí, místo narození, povolání, typované poznámky, fotografie (lokálně zmenšená na max. 420 px).
 - Světlý nebo tmavý režim se čtyřmi barevnými paletami; zvolené předvolby se ukládají do prohlížeče.
