@@ -21,7 +21,7 @@
   const relationsOf = (t,i) => t.relations.filter(r=>r.a===i||r.b===i);
   const related = (r,i) => r.a===i?r.b:r.a;
   function sample() {
-    const t=tree('Rodina Novákových','Ukázkový rodokmen se smyšlenými údaji.');
+    const t=tree('Rodina Novákových');
     const make=(key,first,last,sex,birth,death,place,job,note='')=>person({id:key,first,last,sex,birth,death,place,job,note});
     t.persons=[
       make('p1','Antonín','Novák','male','1931-02-14','2007-09-10','Nymburk','Truhlář'),

@@ -1,4 +1,4 @@
-/* Kontrola oddělených rodinných spojnic, středů a místa pro generace. */
+/* Kontrola oddělených rodinných spojnic, středů a okrajů stromu. */
 const assert=require('node:assert/strict');const M=require('../js/model');global.Model=M;require('../js/tree');
 const t=M.sample(),L=TreeUI.layout(t),G=TreeUI.geometry(t,L.pos);
 assert.deepEqual(TreeUI.families(t).parents.get('p7').sort(),['p1','p2']);
@@ -17,9 +17,11 @@ for(const boundary of G.boundaries.values()){
   }
 }
 const svg=TreeUI.connectors(t,L.pos);assert(svg.lastIndexOf('parent-edge')<svg.indexOf('partner-edge'),'Rodičovské vazby musí být pod partnerskými.');
-// V široké generaci zůstává stejné rezervované místo pro popisek.
+// Široká generace využívá dostupnou šířku se stejnými okraji po stranách.
 for(let i=0;i<5;i++){const p=M.person({first:'Osoba',last:String(i)});t.persons.push(p);M.addRelation(t,'parent','p1',p.id);M.addRelation(t,'parent','p2',p.id);}
-const wide=TreeUI.layout(t);for(const node of wide.pos.values())assert(node.x>=164);assert(wide.labels.every(l=>l.x+128+20<=164));
+const wide=TreeUI.layout(t),nodes=[...wide.pos.values()];
+assert.equal(Math.min(...nodes.map(node=>node.x)),40);
+assert.equal(wide.width-Math.max(...nodes.map(node=>node.x+174)),40);
 // Uměle prohozená starší geometrie vyvolá kolize v pruzích. Dvě různé rodiny mají rozdílné kanály.
 const oldPos=new Map(L.pos);oldPos.set('p5',{x:264,y:172});oldPos.set('p6',{x:464,y:172});oldPos.set('p7',{x:664,y:172});
 const crossed=TreeUI.geometry(M.sample(),oldPos),first=[...crossed.boundaries.values()][0];assert.equal(first.groups.length,2);assert.notEqual(first.groups[0].lane,first.groups[1].lane);

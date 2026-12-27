@@ -29,11 +29,11 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 - `js/app.js`: ovládání formulářů, navigace, seznamy a propojení UI s datovou vrstvou.
 - `tests/model.test.js`: základní automatické kontroly modelu a rozložení. Spusťte `node tests/model.test.js` (vyžaduje Node.js pouze pro testy).
 - `tests/tree-interaction.test.js`: jednotkové kontroly rozlišení kliknutí a tažení. Spusťte `node tests/tree-interaction.test.js`.
-- `tests/tree-layout.test.js`: kontrola středů vazeb, oddělení rodin a místa pro generace. Spusťte `node tests/tree-layout.test.js`.
+- `tests/tree-layout.test.js`: kontrola středů vazeb, oddělení rodin a okrajů stromu. Spusťte `node tests/tree-layout.test.js`.
 
 ## Úpravy podle zpětné vazby
 - Rodičovské skupiny mají samostatné spojnice a trasy. Křížení různých rodin má mezeru; párová rodičovská linka vychází přesně ze středu tří proužků a leží pod nimi.
-- Popisky generací mají vyhrazený levý prostor nezávislý na počtu osob v řadě.
+- Oddálení končí při zobrazení celého stromu nebo vybrané větve.
 - Výběr osob používá příslušnou zelenou, růžovou nebo hnědou barvu.
 - Na desktopu pracuje hlavní obrazovka s dostupnou výškou okna. Samostatně mohou scrollovat vnitřní seznam a detail.
 - Starší volný text poznámky se v nové verzi zobrazuje v typu Obecné; původní uložené rodokmeny nejsou nahrazeny.

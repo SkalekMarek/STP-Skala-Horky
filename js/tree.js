@@ -1,7 +1,7 @@
 /* Výpočet souřadnic rodokmenu a ovládání jeho plátna. */
 (function(root){
   'use strict';
-  const M=root.Model, W=174,H=68,GAP=26,LEFT=164,TOP=40;
+  const M=root.Model, W=174,H=68,GAP=26,LEFT=40,TOP=40,MAX_ZOOM=2.2;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const initials=p=>[p.first,p.last].filter(Boolean).map(s=>s.trim().slice(0,1).toUpperCase()).join('')||'?';
   const avatar=(p,big=false)=>`<span class="avatar ${esc(p.sex)}${big?' big':''}">${p.photo?`<img alt="" draggable="false" src="${esc(p.photo)}">`:esc(initials(p))}</span>`;
@@ -26,18 +26,18 @@
     units.sort((a,b)=>a.anchor===b.anchor?a.index-b.index:a.anchor-b.anchor);return units.flatMap(u=>u.ids);
   }
   function layout(t){
-    const comps=M.generations(t),{parents,groups}=families(t),pos=new Map(),labels=[];let y=TOP,maxW=0,bottom=0;
+    const comps=M.generations(t),{parents,groups}=families(t),pos=new Map();let y=TOP,maxW=0,bottom=0;
     for(const component of comps){
       const max=Math.max(...component.map(r=>r.length)),width=max*W+(max-1)*GAP;maxW=Math.max(maxW,width+LEFT+40);
       component.forEach((ids,g)=>{
         const row=ordered(t,ids,pos,parents),rw=row.length*W+(row.length-1)*GAP;
-        labels.push({x:16,y:y+25,text:`${g+1}. generace`});const start=LEFT+(width-rw)/2;
+        const start=LEFT+(width-rw)/2;
         row.forEach((a,k)=>pos.set(a,{x:start+k*(W+GAP),y}));bottom=y+H;
         if(g<component.length-1){const next=new Set(component[g+1]);const count=groups.filter(group=>group.children.some(id=>next.has(id))).length;y+=H+Math.max(64,(count+1)*16+8);}
       });
       y=bottom+94;
     }
-    return {pos,labels,width:Math.max(300,maxW),height:Math.max(140,bottom+48)};
+    return {pos,width:maxW,height:bottom?bottom+48:0};
   }
   const svgLine=(d,partner=false)=>`<path class="${partner?'partner-edge':'parent-edge'}" d="${d}" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
   function geometry(t,positions){
@@ -123,13 +123,33 @@
       view.addEventListener('keydown',e=>{if(e.target!==view)return;const d=30;if(e.key==='ArrowLeft')this.x+=d;else if(e.key==='ArrowRight')this.x-=d;else if(e.key==='ArrowUp')this.y+=d;else if(e.key==='ArrowDown')this.y-=d;else if(e.key==='+')this.zoom(1.2);else if(e.key==='-')this.zoom(1/1.2);else return;e.preventDefault();this.apply();});
       world.addEventListener('click',e=>{const btn=e.target.closest('[data-node]');if(btn)this.onSelect(btn.dataset.node);});
     }
-    apply(){this.world.style.transform=`translate(${this.x}px,${this.y}px) scale(${this.scale})`;document.getElementById('zoomLabel').textContent=Math.round(this.scale*100)+' %';}
-    zoom(f,cx=this.view.clientWidth/2,cy=this.view.clientHeight/2){const n=Math.max(.2,Math.min(2.2,this.scale*f));this.x=cx-(cx-this.x)*n/this.scale;this.y=cy-(cy-this.y)*n/this.scale;this.scale=n;this.apply();}
-    fit(){if(!this.view.clientWidth||!this.width)return;const w=this.view.clientWidth,h=this.view.clientHeight;this.scale=Math.max(.2,Math.min(1.12,(w-32)/this.width,(h-70)/this.height));this.x=(w-this.width*this.scale)/2;this.y=Math.max(9,(h-this.height*this.scale-48)/2);this.apply();}
+    fitScale(){
+      const {clientWidth:w,clientHeight:h}=this.view;
+      if(!this.width||!w||!h)return 1;
+      return Math.min(1.12,Math.max(1,w-32)/this.width,Math.max(1,h-70)/this.height);
+    }
+    apply(){
+      this.world.style.transform=`translate(${this.x}px,${this.y}px) scale(${this.scale})`;
+      document.getElementById('zoomLabel').textContent=Math.round(this.scale*100)+' %';
+      document.getElementById('zoomOut').disabled=!this.width||this.scale<=this.fitScale();
+      document.getElementById('zoomIn').disabled=!this.width||this.scale>=MAX_ZOOM;
+    }
+    zoom(f,cx=this.view.clientWidth/2,cy=this.view.clientHeight/2){
+      if(!this.width)return;
+      const min=this.fitScale(),n=Math.max(min,Math.min(MAX_ZOOM,this.scale*f));
+      if(n===this.scale)return;
+      if(n===min){this.fit();return;}
+      this.x=cx-(cx-this.x)*n/this.scale;this.y=cy-(cy-this.y)*n/this.scale;this.scale=n;this.apply();
+    }
+    fit(){
+      const {clientWidth:w,clientHeight:h}=this.view;
+      if(!w||!h)return;
+      this.scale=this.fitScale();this.x=(w-this.width*this.scale)/2;
+      this.y=Math.max(9,(h-this.height*this.scale-48)/2);this.apply();
+    }
     render(t,selected,fit=false){const l=layout(t);this.width=l.width;this.height=l.height;this.world.style.width=l.width+'px';this.world.style.height=l.height+'px';let html=`<svg width="${l.width}" height="${l.height}" aria-hidden="true">${connectors(t,l.pos)}</svg>`;
-      html+=l.labels.map(a=>`<div class="generation-label" style="left:${a.x}px;top:${a.y}px">${a.text}</div>`).join('');
       for(const p of t.persons){const q=l.pos.get(p.id);if(!q)continue;html+=`<button class="tree-node ${esc(p.sex)}${p.id===selected?' selected':''}" type="button" data-node="${esc(p.id)}" aria-label="${esc(M.fullname(p))}" ${p.id===selected?'aria-current="true"':''} style="left:${q.x}px;top:${q.y}px">${avatar(p)}<span class="node-text"><strong>${esc(M.fullname(p))}</strong><small>${esc(M.lifespan(p))}</small></span></button>`;}
-      this.world.innerHTML=html;this.world.hidden=!t.persons.length;document.getElementById('emptyTree').hidden=!!t.persons.length;document.getElementById('shownStats').textContent=`Zobrazeno ${t.persons.length} osob`;if(fit)requestAnimationFrame(()=>this.fit());else this.apply();
+      this.world.innerHTML=html;this.world.hidden=!t.persons.length;document.getElementById('emptyTree').hidden=!!t.persons.length;if(fit)requestAnimationFrame(()=>this.fit());else this.apply();
     }
     highlight(i){for(const node of this.world.querySelectorAll('[data-node]')){const active=node.dataset.node===i;node.classList.toggle('selected',active);if(active)node.setAttribute('aria-current','true');else node.removeAttribute('aria-current');}}
     center(i){const node=[...this.world.querySelectorAll('[data-node]')].find(n=>n.dataset.node===i);if(!node)return;const cx=(parseFloat(node.style.left)+W/2)*this.scale,cy=(parseFloat(node.style.top)+H/2)*this.scale;
