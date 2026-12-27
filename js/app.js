@@ -119,12 +119,15 @@
   }
   function draw(fit=false){view.render(current(),selected,fit);}
   function refresh(fit=false){updateHeader();sideList();table();inspector();draw(fit);if(page==='nastaveni'){const t=current();$('settingsName').value=t.name;$('settingsNote').value=t.description;}}
-  function select(id,go=false){
+  function select(id,{go=false,fromList=false}={}){
     if(!M.get(current(),id))return;
     selected=id;
     if(go){location.hash='strom';setPage('strom');}
     sideList();inspector();view.highlight(id);
-    requestAnimationFrame(()=>{view.apply();view.center(id);});
+    requestAnimationFrame(()=>{
+      if(selected!==id||page!=='strom')return;
+      view.apply();view.center(id,fromList);
+    });
   }
   function setPage(p){
     page=['strom','osoby','nastaveni','upravit'].includes(p)?p:'strom';
@@ -308,7 +311,7 @@
   $('treeSelect').onchange=e=>{db.active=e.target.value;selected=null;$('sidebarSearch').value=$('tableSearch').value='';save();refresh(true);};
   $('settingsForm').onsubmit=e=>{e.preventDefault();const name=$('settingsName').value.trim();if(!name){notify('Název nesmí být prázdný.');return;}const t=current();t.name=name;t.description=$('settingsNote').value.trim();const ok=save();refresh(false);if(ok)notify('Nastavení uloženo.');};
   $('newTree').onclick=newTree;$('addPerson').onclick=$('emptyAdd').onclick=()=>personForm();$('sidebarSearch').oninput=sideList;$('tableSearch').oninput=table;
-  $('sideList').onclick=e=>{const b=e.target.closest('[data-person]');if(b)select(b.dataset.person);};$('personTable').onclick=e=>{const b=e.target.closest('[data-edit],[data-person]');if(b){if(b.dataset.edit)personForm(b.dataset.edit);else select(b.dataset.person,true);}};
+  $('sideList').onclick=e=>{const b=e.target.closest('[data-person]');if(b)select(b.dataset.person,{fromList:true});};$('personTable').onclick=e=>{const b=e.target.closest('[data-edit],[data-person]');if(b){if(b.dataset.edit)personForm(b.dataset.edit);else select(b.dataset.person,{go:true});}};
   $('inspector').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.person)select(b.dataset.person);else if(b.dataset.edit)personForm(b.dataset.edit);else if(b.dataset.unlink)unlink(b.dataset.unlink);else if(b.dataset.action==='link')relationForm();else if(b.dataset.action==='relative')personForm(null,selected);else if(b.dataset.action==='delete')removePerson();else if(b.dataset.action==='deselect'){selected=null;sideList();inspector();draw(true);$('viewport').focus({preventScroll:true});}};
   $('zoomIn').onclick=()=>view.zoom(1.2);
   $('zoomOut').onclick=()=>view.zoom(1/1.2);

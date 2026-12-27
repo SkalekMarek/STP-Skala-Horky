@@ -24,7 +24,7 @@ body.person-editing main {
 .editor-header-inner,
 .editor-layout,
 .editor-error {
-  max-width: 880px;
+  max-width: 1120px;
   margin-inline: auto;
   padding-inline: 32px;
 }
@@ -77,23 +77,45 @@ body.person-editing main {
 }
 
 .editor-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
   min-width: 0;
+}
+
+.editor-related {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.editor-section {
+  min-width: 0;
+  padding: 21px 24px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--paper);
 }
 
-.editor-section {
-  padding: 24px 28px 28px;
-}
-
+#editor-identity {grid-column: 1 / -1}
 .editor-section :focus {scroll-margin-top: calc(var(--editor-top) + 12px)}
-.editor-section + .editor-section {border-top: 1px solid var(--line)}
 .editor-section h2 {
   margin-bottom: 17px;
   font: 650 21px/1.3 var(--font);
   color: var(--brown-deep);
 }
+
+.editor-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+.editor-section-heading h2 {margin: 0}
+.editor-section-heading:has(+ :is(.record-list,.attachment-list):empty) {margin-bottom: 0}
 
 .editor-section h3 {
   margin-bottom: 7px;
@@ -104,11 +126,12 @@ body.person-editing main {
 
 .editor-identity {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(136px, 184px);
   align-items: start;
   gap: 24px;
 }
 
+.editor-identity-data {min-width: 0}
 .editor-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -145,13 +168,19 @@ body.person-editing main {
   grid-template-columns: minmax(0, 1fr) minmax(100px, 146px);
   gap: 10px 12px;
 }
+.event-date-fields > label {text-align: center}
+.editor-fields .event-date-fields > label select {
+  height: 40px;
+  text-align: center;
+  text-align-last: center;
+}
 
 .calendar-field {position: relative;min-width: 0}
 .calendar-anchor {
   position: relative;
   margin-top: 4px;
 }
-.editor-fields .calendar-anchor input {margin: 0;padding-inline-end: 46px}
+.editor-fields .calendar-anchor input {height: 40px;margin: 0;padding-inline-end: 46px}
 .calendar-anchor .calendar-toggle {
   position: absolute;
   inset-block: 3px;
@@ -223,11 +252,14 @@ body.person-editing main {
 .editor-extra > .editor-fields {margin-top: 10px}
 
 .editor-portrait {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  justify-items: center;
+  align-items: center;
   gap: 9px;
+  padding: 10px 0 10px 10px;
+  border-inline-start: 1px solid var(--line);
 }
+.editor-portrait-actions {display: grid;justify-items: center;gap: 4px}
 
 .person-editor label.editor-file-button {
   display: inline-flex;
@@ -246,7 +278,7 @@ body.person-editing main {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
-.editor-portrait .editor-action {margin-left: 8px}
+.editor-portrait .editor-action {text-align: center}
 
 .record-list:not(:empty),
 .attachment-list:not(:empty) {
@@ -319,6 +351,7 @@ body.person-editing main {
 @media (max-width: 850px) {
   .editor-header-inner,.editor-layout,.editor-error {padding-inline: 20px}
   .editor-section {padding-inline: 20px}
+  .editor-content {grid-template-columns: minmax(0, 1fr)}
 }
 
 @media (max-width: 640px) {
@@ -329,7 +362,7 @@ body.person-editing main {
   .editor-layout {padding-top: 12px}
   .editor-section {padding: 18px 14px}
   .editor-identity {grid-template-columns: 1fr;gap: 12px}
-  .editor-portrait {flex-direction: row;align-items: center}
+  .editor-portrait {border-inline-start: 0;border-top: 1px solid var(--line);padding: 12px 0 0}
 }
 
 @media (max-width: 380px) {

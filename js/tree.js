@@ -90,7 +90,10 @@
     return lines;
   }
   class TreeView{
-    constructor(view,world,onSelect){this.view=view;this.world=world;this.onSelect=onSelect;this.x=0;this.y=0;this.scale=1;this.width=0;this.height=0;this.drag=null;this.suppressClick=false;
+    constructor(view,world,onSelect){
+      this.view=view;this.world=world;this.content=world.firstElementChild;this.onSelect=onSelect;
+      this.x=0;this.y=0;this.scale=1;this.width=0;this.height=0;
+      this.positions=new Map();this.focusFrame=null;this.drag=null;this.suppressClick=false;
       // Text ani fotografie na pracovní ploše nesmí spustit nativní označování či přetahování prohlížeče.
       view.addEventListener('selectstart',e=>e.preventDefault());
       view.addEventListener('dragstart',e=>e.preventDefault());
@@ -99,6 +102,7 @@
         if(e.button!==0||e.isPrimary===false)return;
         this.suppressClick=false;
         if(e.target.closest('button:not([data-node]),select,.viewport-legend,.zoom-controls,.empty-state'))return;
+        this.stopFocus();
         this.drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:this.x,oy:this.y,moved:false};
       });
       // Okno zachytí i velmi rychlý pohyb mimo hranice plátna.
@@ -120,7 +124,17 @@
       // Klávesnicové kliknutí (detail 0) zůstává funkční.
       view.addEventListener('click',e=>{if(this.suppressClick&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();this.suppressClick=false;}},true);
       view.addEventListener('wheel',e=>{if(e.target.closest('.zoom-controls,.viewport-legend'))return;e.preventDefault();const rect=view.getBoundingClientRect();this.zoom(e.deltaY<0?1.12:1/1.12,e.clientX-rect.left,e.clientY-rect.top);},{passive:false});
-      view.addEventListener('keydown',e=>{if(e.target!==view)return;const d=30;if(e.key==='ArrowLeft')this.x+=d;else if(e.key==='ArrowRight')this.x-=d;else if(e.key==='ArrowUp')this.y+=d;else if(e.key==='ArrowDown')this.y-=d;else if(e.key==='+')this.zoom(1.2);else if(e.key==='-')this.zoom(1/1.2);else return;e.preventDefault();this.apply();});
+      view.addEventListener('keydown',e=>{
+        if(e.target!==view)return;
+        const offsets={ArrowLeft:[30,0],ArrowRight:[-30,0],ArrowUp:[0,30],ArrowDown:[0,-30]};
+        if(Object.hasOwn(offsets,e.key)){
+          this.stopFocus();
+          const [dx,dy]=offsets[e.key];this.x+=dx;this.y+=dy;this.apply();
+        }else if(e.key==='+')this.zoom(1.2);
+        else if(e.key==='-')this.zoom(1/1.2);
+        else return;
+        e.preventDefault();
+      });
       world.addEventListener('click',e=>{const btn=e.target.closest('[data-node]');if(btn)this.onSelect(btn.dataset.node);});
     }
     fitScale(){
@@ -129,32 +143,69 @@
       return Math.min(1.12,Math.max(1,w-32)/this.width,Math.max(1,h-70)/this.height);
     }
     apply(){
-      this.world.style.transform=`translate(${this.x}px,${this.y}px) scale(${this.scale})`;
+      this.world.style.left=`${this.x}px`;
+      this.world.style.top=`${this.y}px`;
+      // Rozměry a text se vykreslí přímo v cílovém měřítku.
+      this.content.style.zoom=String(this.scale);
       document.getElementById('zoomLabel').textContent=Math.round(this.scale*100)+' %';
       document.getElementById('zoomOut').disabled=!this.width||this.scale<=this.fitScale();
       document.getElementById('zoomIn').disabled=!this.width||this.scale>=MAX_ZOOM;
     }
     zoom(f,cx=this.view.clientWidth/2,cy=this.view.clientHeight/2){
       if(!this.width)return;
+      this.stopFocus();
       const min=this.fitScale(),n=Math.max(min,Math.min(MAX_ZOOM,this.scale*f));
       if(n===this.scale)return;
       if(n===min){this.fit();return;}
       this.x=cx-(cx-this.x)*n/this.scale;this.y=cy-(cy-this.y)*n/this.scale;this.scale=n;this.apply();
     }
     fit(){
+      this.stopFocus();
       const {clientWidth:w,clientHeight:h}=this.view;
       if(!w||!h)return;
       this.scale=this.fitScale();this.x=(w-this.width*this.scale)/2;
       this.y=Math.max(9,(h-this.height*this.scale-48)/2);this.apply();
     }
-    render(t,selected,fit=false){const l=layout(t);this.width=l.width;this.height=l.height;this.world.style.width=l.width+'px';this.world.style.height=l.height+'px';let html=`<svg width="${l.width}" height="${l.height}" aria-hidden="true">${connectors(t,l.pos)}</svg>`;
+    render(t,selected,fit=false){const l=layout(t);this.stopFocus();this.width=l.width;this.height=l.height;this.positions=l.pos;this.content.style.width=l.width+'px';this.content.style.height=l.height+'px';let html=`<svg width="${l.width}" height="${l.height}" aria-hidden="true">${connectors(t,l.pos)}</svg>`;
       for(const p of t.persons){const q=l.pos.get(p.id);if(!q)continue;html+=`<button class="tree-node ${esc(p.sex)}${p.id===selected?' selected':''}" type="button" data-node="${esc(p.id)}" aria-label="${esc(M.fullname(p))}" ${p.id===selected?'aria-current="true"':''} style="left:${q.x}px;top:${q.y}px">${avatar(p)}<span class="node-text"><strong>${esc(M.fullname(p))}</strong><small>${esc(M.lifespan(p))}</small></span></button>`;}
-      this.world.innerHTML=html;this.world.hidden=!t.persons.length;document.getElementById('emptyTree').hidden=!!t.persons.length;if(fit)requestAnimationFrame(()=>this.fit());else this.apply();
+      this.content.innerHTML=html;this.world.hidden=!t.persons.length;document.getElementById('emptyTree').hidden=!!t.persons.length;if(fit)requestAnimationFrame(()=>this.fit());else this.apply();
     }
     highlight(i){for(const node of this.world.querySelectorAll('[data-node]')){const active=node.dataset.node===i;node.classList.toggle('selected',active);if(active)node.setAttribute('aria-current','true');else node.removeAttribute('aria-current');}}
-    center(i){const node=[...this.world.querySelectorAll('[data-node]')].find(n=>n.dataset.node===i);if(!node)return;const cx=(parseFloat(node.style.left)+W/2)*this.scale,cy=(parseFloat(node.style.top)+H/2)*this.scale;
-      // Jen pokud je karta skutečně mimo plochu, posuneme výřez.
-      if(this.x+cx<80||this.x+cx>this.view.clientWidth-80||this.y+cy<50||this.y+cy>this.view.clientHeight-70){this.x=this.view.clientWidth/2-cx;this.y=this.view.clientHeight/2-cy;this.apply();}}
+    stopFocus(){
+      if(this.focusFrame===null)return;
+      cancelAnimationFrame(this.focusFrame);
+      this.focusFrame=null;
+    }
+
+    center(id,fromList=false){
+      this.stopFocus();
+      const card=this.positions.get(id);
+      const {clientWidth:w,clientHeight:h}=this.view;
+      if(!card||!w||!h)return;
+      const cx=card.x+W/2,cy=card.y+H/2;
+      const screenX=this.x+cx*this.scale,screenY=this.y+cy*this.scale;
+      if(!fromList&&screenX>=80&&screenX<=w-80&&screenY>=50&&screenY<=h-70)return;
+
+      const scale=fromList?Math.max(this.scale,Math.min(1.2,Math.max(.9,this.fitScale()*1.18))):this.scale;
+      const targetX=w/2-cx*scale,targetY=h/2-cy*scale;
+      if(!fromList||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+        this.x=targetX;this.y=targetY;this.scale=scale;this.apply();return;
+      }
+
+      const {x,y,scale:initialScale}=this;
+      let start;
+      const step=now=>{
+        start??=now;
+        const t=Math.min(1,(now-start)/300);
+        const progress=t*t*(3-2*t);
+        this.x=x+(targetX-x)*progress;
+        this.y=y+(targetY-y)*progress;
+        this.scale=initialScale+(scale-initialScale)*progress;
+        this.apply();
+        this.focusFrame=t<1?requestAnimationFrame(step):null;
+      };
+      this.focusFrame=requestAnimationFrame(step);
+    }
   }
   root.TreeUI={TreeView,esc,avatar,layout,families,geometry,connectors};
 })(globalThis);
