@@ -15,6 +15,26 @@
   const choice=(key,label,values,current)=>
     `<label>${label}<select name="${key}">${options(values,current)}</select></label>`;
 
+  function dateField(name,label,value){
+    const id=`event-${name}-${M.id()}`;
+    return `<div class="calendar-field">
+      <label for="${id}">${label}</label>
+      <div class="calendar-anchor">
+        <input id="${id}" name="${name}" maxlength="80" autocomplete="off" placeholder="Např. 17. 1. 1962" value="${esc(value?M.formatDate(value):'')}">
+        <button type="button" class="btn secondary slim calendar-toggle" data-calendar aria-controls="eventCalendar" aria-haspopup="dialog" aria-expanded="false">Kalendář</button>
+      </div>
+    </div>`;
+  }
+
+  function eventDateFields(value){
+    const {date,precision,dateEnd}=M.splitDate(value);
+    return `<div class="event-date-fields record-wide">
+      ${dateField('date','Datum',date)}
+      ${choice('precision','Přesnost',M.DATE_PRECISIONS,precision)}
+      <div data-date-end${M.isDateRange(precision)?'':' hidden'}>${dateField('dateEnd','Konec období',dateEnd)}</div>
+    </div>`;
+  }
+
   function resizePortrait(file){
     if(!/^image\//.test(file.type))return Promise.reject(Error('Vyberte obrázek.'));
     if(file.size>20*1024*1024)return Promise.reject(Error('Portrét může mít nejvýše 20 MB.'));
@@ -44,6 +64,7 @@
     const identity=field=>form.elements.namedItem(`identity-${field}`);
     const lists=new Map([...form.querySelectorAll('[data-list]')].map(list=>[list.dataset.list,list]));
     const title=$('personEditorTitle'), saveButton=$('savePersonEditor');
+    const calendar=root.EventCalendar.calendar(form);
     let session=null;
 
     function showError(text=''){
@@ -61,7 +82,7 @@
         case 'event': return (data.type
           ?`<input type="hidden" name="type" value="${esc(data.type)}">`
           :choice('type','Typ události',{'':'Vyberte…',...M.EVENT_TYPES}))+
-          input('date','Datum',data.date,'maxlength="80" placeholder="Např. 1840 nebo kolem 1840"')+
+          eventDateFields(data.date)+
           input('title','Upřesnění',data.title,'maxlength="120"')+
           input('place','Místo',data.place,'maxlength="160"')+
           area('description','Popis',data.description);
@@ -80,7 +101,7 @@
     }
 
     function rowData(row){
-      return Object.fromEntries([...row.querySelectorAll('input,select,textarea')].map(control=>[control.name,control.value.trim()]));
+      return Object.fromEntries([...row.querySelectorAll('input[name],select[name],textarea[name]')].map(control=>[control.name,control.value.trim()]));
     }
 
     function updateSummary(row){
@@ -94,7 +115,7 @@
         case 'event':
           label=M.EVENT_TYPES[data.type]||'Nová událost';
           if(data.title)label=data.type==='other'?data.title:`${label} · ${data.title}`;
-          description=[data.date?M.formatDate(data.date):'',data.place].filter(Boolean).join(' · ');
+          description=[M.eventDateDisplay(data),data.place].filter(Boolean).join(' · ');
           break;
         case 'relation':
           label=session.people[data.other]||'Nová vazba';
@@ -190,13 +211,11 @@
     }
 
     function readEvents(){
-      return readRows('event').filter(event=>Object.values(event).some(Boolean)).map(event=>{
+      return readRows('event').flatMap(({precision,dateEnd,...event})=>{
+        if(precision==='exact'&&!Object.values(event).some(Boolean))return [];
         if(!event.type)throw Error('Vyberte typ životní události.');
         if(event.type==='other'&&!event.title)throw Error('U jiné životní události vyplňte upřesnění.');
-        // Zobrazení českého data a řazení používají i přesný formát uložený ve starších stromech.
-        const exact=event.date.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/);
-        if(exact)event.date=`${exact[3]}-${exact[2].padStart(2,'0')}-${exact[1].padStart(2,'0')}`;
-        return event;
+        return [{...event,date:M.eventDate({date:event.date,precision,dateEnd})}];
       });
     }
 
@@ -255,7 +274,9 @@
       const button=event.target.closest('button');
       if(!button)return;
       const {addRow,download:fileId,removeFile}=button.dataset;
-      if(addRow){
+      if(button.hasAttribute('data-calendar')){
+        calendar.open(button);
+      }else if(addRow){
         session.dirty=true;appendRow(addRow,{},true);
       }else if(button.hasAttribute('data-remove-row')){
         const row=button.closest('[data-row]'), kind=row.dataset.row;
@@ -268,7 +289,7 @@
       }else if(fileId){download(fileId);}
     });
     form.addEventListener('input',event=>{
-      if(!session||event.target.type==='file')return;
+      if(!session||event.target.type==='file'||event.target.closest('.event-calendar'))return;
       session.dirty=true;showError();
       const row=event.target.closest('[data-row]');
       if(row){
@@ -279,6 +300,22 @@
         title.textContent=[identity('first').value.trim(),identity('last').value.trim()].filter(Boolean).join(' ')||'Nová osoba';
         renderPortrait();
       }
+    });
+    form.addEventListener('change',event=>{
+      if(!session)return;
+      const field=event.target, row=field.closest('[data-row="event"]');
+      if(!row||!['date','precision'].includes(field.name))return;
+      const precision=row.querySelector('[name="precision"]');
+      if(field.name==='date'&&precision.value==='exact'){
+        const parts=M.splitDate(field.value);
+        if(parts.precision!=='exact'){
+          field.value=M.formatDate(parts.date);
+          precision.value=parts.precision;
+          if(parts.dateEnd)row.querySelector('[name="dateEnd"]').value=M.formatDate(parts.dateEnd);
+        }
+      }
+      row.querySelector('[data-date-end]').hidden=!M.isDateRange(precision.value);
+      updateSummary(row);
     });
     form.addEventListener('invalid',event=>{
       const row=event.target.closest('details');
@@ -322,6 +359,7 @@
     form.onsubmit=async event=>{
       event.preventDefault();
       if(!session||session.saving||session.portraitPending)return;
+      calendar.close();
       const current=session;
       showError();
       try{
@@ -341,7 +379,7 @@
     }
     return {
       start,
-      stop(){session=null;showError();},
+      stop(){calendar.close();session=null;showError();},
       get dirty(){return !!session?.dirty;},
       get saving(){return !!session?.saving;}
     };

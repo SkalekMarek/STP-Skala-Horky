@@ -140,6 +140,71 @@ body.person-editing main {
 }
 
 .record-wide {grid-column: 1 / -1}
+.event-date-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 146px);
+  gap: 10px 12px;
+}
+
+.calendar-field {position: relative;min-width: 0}
+.calendar-anchor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 4px;
+}
+.editor-fields .calendar-anchor input {margin: 0}
+.calendar-toggle[aria-expanded="true"] {background: var(--hover);border-color: var(--focus)}
+
+.event-calendar {
+  position: absolute;
+  z-index: 3;
+  inset: calc(100% + 6px) 0 auto auto;
+  width: min(268px, calc(100vw - 56px));
+  max-height: calc(100dvh - var(--editor-top) - 16px);
+  overflow: auto;
+  padding: 9px;
+  border: 1px solid var(--line-dark);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.event-calendar.calendar-above {inset-block: auto calc(100% + 6px)}
+.event-calendar.calendar-align-start {inset-inline: 0 auto}
+.calendar-controls {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 52px 28px;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.editor-fields .calendar-controls :is(input, select) {
+  height: 30px;
+  margin: 0;
+  padding: 3px 4px;
+  font-size: 13px;
+}
+.calendar-controls input {text-align: center;font-variant-numeric: tabular-nums}
+.calendar-arrow, .calendar-days button {
+  min-width: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+}
+.calendar-arrow {height: 30px;font-size: 22px;line-height: 1}
+.calendar-arrow:hover:not(:disabled), .calendar-days button:hover {background: var(--hover)}
+.calendar-week, .calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.calendar-week span {text-align: center;font-size: 11px;color: var(--muted)}
+.calendar-days button {height: 29px;font-size: 12px;font-variant-numeric: tabular-nums}
+.calendar-days button[aria-pressed="true"] {background: var(--accent-fill);color: var(--on-accent);font-weight: 650}
+.calendar-days button:focus-visible {outline-offset: -2px}
+
 .editor-subsection {margin-top: 20px}
 .editor-extra {margin-top: 18px}
 .editor-extra > summary {
@@ -261,6 +326,7 @@ body.person-editing main {
 }
 
 @media (max-width: 380px) {
+  .event-date-fields {grid-template-columns: minmax(0, 1fr)}
   .record-row summary {grid-template-columns: 8px minmax(0, 1fr)}
   .record-summary {grid-column: 2;align-self: start}
   .record-row summary {row-gap: 0}

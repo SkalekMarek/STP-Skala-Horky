@@ -34,7 +34,7 @@
       <div class="tree-footer"><span>Tažením posunete strom · kolečkem přiblížíte</span></div></section>
       <aside id="inspector" class="inspector panel" aria-label="Detail osoby" hidden></aside>
     </section>
-    <section id="page-osoby" class="page panel persons-page" hidden><div class="section-heading"><div><h2>Evidence osob</h2><p>Všechny osoby v tomto rodokmenu.</p></div><div class="person-filters table-filters"><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="tableSearch" type="search" placeholder="Hledat jméno, místo…" aria-label="Hledat v evidenci osob"></div><div class="sort-control"><button type="button" class="icon-btn sort-toggle" title="Seřadit osoby" aria-label="Seřadit osoby" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M4 5h11M4 10h8M4 15h5M18 5v14m-4-4 4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="sort-menu" hidden></div></div></div></div><div class="table-scroll"><table><thead><tr><th>Jméno</th><th>Narození</th><th>Úmrtí</th><th>Místo narození</th><th>Povolání</th><th><span class="sr-only">Akce</span></th></tr></thead><tbody id="personTable"></tbody></table></div><p id="tableEmpty" class="table-empty" hidden></p></section>
+    <section id="page-osoby" class="page panel persons-page" hidden><div class="section-heading"><div><h2>Evidence osob</h2><p>Všechny osoby v tomto rodokmenu.</p></div><div class="person-filters table-filters"><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="tableSearch" type="search" placeholder="Hledat jméno, místo…" aria-label="Hledat v evidenci osob"></div><div class="sort-control"><button type="button" class="icon-btn sort-toggle" title="Seřadit osoby" aria-label="Seřadit osoby" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M4 5h11M4 10h8M4 15h5M18 5v14m-4-4 4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="sort-menu" hidden></div></div></div></div><div class="table-scroll"><table><thead><tr><th>Jméno</th><th>Narození</th><th>Úmrtí</th><th>Místo narození</th><th><span class="sr-only">Akce</span></th></tr></thead><tbody id="personTable"></tbody></table></div><p id="tableEmpty" class="table-empty" hidden></p></section>
     <section id="page-nastaveni" class="page panel settings-page" hidden>
       <div class="section-heading"><h2>Nastavení</h2></div>
       <form id="settingsForm">
@@ -159,5 +159,6 @@
   <dialog id="modal"><div class="dialog-header"><h2 id="modalTitle"></h2><button class="icon-btn" id="closeModal" aria-label="Zavřít dialog">×</button></div><div id="modalBody"></div></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="js/model.js"></script><script src="js/tree.js"></script>
-  <script src="js/person-files.js"></script><script src="js/person-editor.js"></script><script src="js/app.js"></script>
+  <script src="js/person-files.js"></script><script src="js/event-calendar.js"></script>
+  <script src="js/person-editor.js"></script><script src="js/app.js"></script>
 </body></html>

@@ -70,3 +70,20 @@ assert.doesNotThrow(()=>M.validatePerson(M.withEvents(eva,[{type:'birth',date:'2
 assert.throws(()=>M.validatePerson(M.withEvents(eva,[{type:'birth',date:'2000'},{type:'birth',date:'2001'}])),/jen jednu/);
 assert.deepEqual(M.eventsOf(M.withEvents(eva,[])),[]);
 console.log('Editor osoby: starší údaje, data událostí a rozšířené vztahy prošly kontrolou.');
+
+// Zapsaná i vybraná data se zobrazují stejně. Starší textový zápis se dál načítá.
+assert.deepEqual(M.splitDate('okolo 1850'),{date:'1850',precision:'about',dateEnd:''});
+assert.deepEqual(M.splitDate('1901–1905'),{date:'1901',precision:'span',dateEnd:'1905'});
+assert.deepEqual(M.splitDate('jaro 1910'),{date:'jaro 1910',precision:'exact',dateEnd:''});
+assert.equal(M.eventDate({date:'17. 1. 1962',precision:'exact',dateEnd:''}),'1962-01-17');
+assert.equal(M.eventDate({date:'1. 1962',precision:'exact',dateEnd:''}),'1962-01');
+assert.equal(M.eventDate({date:'1850',precision:'until',dateEnd:''}),'do 1850');
+const span=M.eventDate({date:'1. 7. 1850',precision:'between',dateEnd:'1852'});
+assert.equal(span,'mezi 1850-07-01 a 1852');
+assert.equal(M.formatDate(span),'mezi 1. 7. 1850 a 1852');
+assert.equal(M.formatDate('kolem 1962-01-17'),'kolem 17. 1. 1962');
+assert.throws(()=>M.eventDate({date:'1850',precision:'span',dateEnd:''}),/obě data/);
+assert.throws(()=>M.eventDate({date:'1852',precision:'span',dateEnd:'1850'}),/předcházet/);
+assert.throws(()=>M.eventDate({date:'29. 2. 1900',precision:'about',dateEnd:''}),/Neplatné datum/);
+assert.doesNotThrow(()=>M.eventDate({date:'29. 2. 2000',precision:'about',dateEnd:''}));
+console.log('Data událostí: přesnost, rozsahy a starší textová data prošly kontrolou.');

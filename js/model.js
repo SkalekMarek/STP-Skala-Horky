@@ -10,6 +10,10 @@
     adoption:'Osvojení', residence:'Bydliště', education:'Vzdělání', occupation:'Povolání', migration:'Stěhování',
     census:'Sčítání lidu', military:'Vojenská služba', other:'Jiná událost'
   });
+  const DATE_PRECISIONS = Object.freeze({
+    exact:'Přesně',about:'Okolo',before:'Před',until:'Do',after:'Po',since:'Od',between:'Mezi',span:'Od–do'
+  });
+  const DATE_PREFIXES = Object.freeze({about:'kolem',before:'před',until:'do',after:'po',since:'od'});
   const PARENT_TYPES = Object.freeze({ biological:'Biologická', adoptive:'Adoptivní', step:'Nevlastní', foster:'Pěstounská', other:'Jiná' });
   const PARTNER_TYPES = Object.freeze({ married:'Manželství', registered:'Registrované partnerství', unmarried:'Nesezdané partnerství', divorced:'Rozvedení', other:'Jiná' });
   const SORTS = Object.freeze({ nameAsc:'Příjmení A–Z', nameDesc:'Příjmení Z–A', birthAsc:'Nejstarší narození', birthDesc:'Nejmladší narození' });
@@ -33,28 +37,85 @@
   const tree = (name = 'Můj rodokmen', description = '') => ({id:id(),name,description,persons:[],relations:[]});
   const fullname = p => [p?.first,p?.last].filter(Boolean).join(' ') || 'Neznámá osoba';
   const get = (t,i) => t.persons.find(p=>p.id===i);
-  function dateKey(value){
+  const isDateRange=precision=>precision==='between'||precision==='span';
+  function splitDate(value){
     const text=String(value??'').trim();
-    const czech=text.match(/(?:^|\s)(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})(?!\d)/);
-    if(czech)return `${czech[3]}-${czech[2].padStart(2,'0')}-${czech[1].padStart(2,'0')}`;
-    const iso=text.match(/\b(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?\b/);
-    return iso?`${iso[1]}-${iso[2]||'00'}-${iso[3]||'00'}`:'';
+    const blank={date:text,precision:'exact',dateEnd:''};
+    const between=text.match(/^mezi\s+(.+?)\s+a\s+(.+)$/i);
+    if(between)return {date:between[1],precision:'between',dateEnd:between[2]};
+    const span=text.match(/^od\s+(.+?)\s+do\s+(.+)$/i)
+      ||text.match(/^(\d{4}(?:-\d{2}(?:-\d{2})?)?)\s*[–—]\s*(\d{4}(?:-\d{2}(?:-\d{2})?)?)$/);
+    if(span)return {date:span[1],precision:'span',dateEnd:span[2]};
+    const match=text.match(/^(kolem|okolo|asi|přibližně|před|do|po|od)\s+(.+)$/i);
+    if(!match)return blank;
+    const prefix=match[1].toLocaleLowerCase('cs');
+    const qualifier=Object.entries(DATE_PREFIXES).find(([,word])=>word===prefix)?.[0]||'about';
+    return {date:match[2],precision:qualifier,dateEnd:''};
   }
-  function formatDate(value){
-    if(!value)return '—';
-    const exact=value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    return exact?`${Number(exact[3])}. ${Number(exact[2])}. ${exact[1]}`:value;
+  function calendarParts(value){
+    const text=String(value??'').trim();
+    const iso=text.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
+    if(iso)return {year:Number(iso[1]),month:iso[2]===undefined?null:Number(iso[2]),day:iso[3]===undefined?null:Number(iso[3])};
+    const czech=text.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/);
+    if(czech)return {year:Number(czech[3]),month:Number(czech[2]),day:Number(czech[1])};
+    const month=text.match(/^(\d{1,2})\.\s*(\d{4})$/);
+    return month?{year:Number(month[2]),month:Number(month[1]),day:null}:null;
   }
+  const two=value=>String(value).padStart(2,'0');
+  const four=value=>String(value).padStart(4,'0');
+  function isoDate({year,month,day}){
+    return [four(year),...(month===null?[]:[two(month)]),...(day===null?[]:[two(day)])].join('-');
+  }
+  function dateKey(value){
+    const {date}=splitDate(value);
+    const parts=calendarParts(date);
+    if(parts)return `${four(parts.year)}-${two(parts.month??0)}-${two(parts.day??0)}`;
+    const year=date.match(/\b\d{4}\b/)?.[0];
+    return year?`${year}-00-00`:'';
+  }
+  function plainDate(value){
+    const parts=calendarParts(value);
+    if(!parts)return value;
+    const month=parts.month===null?'':`${parts.month}. `;
+    const day=parts.day===null?'':`${parts.day}. `;
+    return `${day}${month}${four(parts.year)}`;
+  }
+  function composeDate({date,precision,dateEnd},format){
+    if(!date&&!dateEnd)return '';
+    const start=date?format(date):'…';
+    const end=dateEnd?format(dateEnd):'…';
+    if(precision==='between')return `mezi ${start} a ${end}`;
+    if(precision==='span')return `od ${start} do ${end}`;
+    return DATE_PREFIXES[precision]?`${DATE_PREFIXES[precision]} ${start}`:start;
+  }
+  const formatDate=value=>composeDate(splitDate(value),plainDate)||'—';
   function exactDate(value){
-    if(!/^(?:\d{4}(?:-\d{2}(?:-\d{2})?)?|\d{1,2}\.\s*\d{1,2}\.\s*\d{4})$/.test(value))return null;
-    const [year,month,day]=dateKey(value).split('-').map(Number);
-    const parts=value.includes('.')?3:value.split('-').length;
+    const parts=calendarParts(value);
+    if(!parts)return null;
+    const {year,month,day}=parts;
     const leap=year%4===0&&(year%100!==0||year%400===0);
     const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
-    if(!year||parts>1&&(month<1||month>12)||parts>2&&(day<1||day>days[month-1])){
+    if(!year||month!==null&&(month<1||month>12)||day!==null&&(day<1||day>days[month-1])){
       throw Error(`Neplatné datum „${value}“.`);
     }
     return {year,month,day,days};
+  }
+  const earliest=d=>d.year*10000+(d.month??1)*100+(d.day??1);
+  const latest=d=>d.year*10000+(d.month??12)*100+(d.day??d.days[(d.month??12)-1]);
+  function eventDate(record){
+    let {date,precision,dateEnd}=record;
+    if(precision==='exact')({date,precision,dateEnd}=splitDate(date));
+    if(isDateRange(precision)&&(!date||!dateEnd))throw Error('U rozsahu vyplňte obě data.');
+    if(precision!=='exact'&&!date)throw Error('Doplňte datum události.');
+    const start=exactDate(date),end=isDateRange(precision)?exactDate(dateEnd):null;
+    if(start&&end&&earliest(start)>latest(end))throw Error('Konec období nesmí předcházet jeho začátku.');
+    return composeDate({date,precision,dateEnd},value=>{
+      const parts=calendarParts(value);
+      return parts?isoDate(parts):value;
+    });
+  }
+  function eventDateDisplay(record){
+    return composeDate(record.precision==='exact'?splitDate(record.date):record,plainDate);
   }
   const year = value => dateKey(value).slice(0,4);
   const lifespan = p => year(p.birth)||year(p.death)?`${year(p.birth)||'?'} – ${year(p.death)}`:'Životní data neznámá';
@@ -107,12 +168,10 @@
     // Přibližná data a otevřené rozsahy nemají jednoznačné pořadí.
     const birth=exactDate(p.birth),death=exactDate(p.death);
     for(const event of eventsOf(p)){
-      if(event.type!=='birth'&&event.type!=='death')exactDate(event.date);
+      if(event.date)eventDate(splitDate(event.date));
     }
     if(birth&&death){
-      const first=birth.year*10000+(birth.month||1)*100+(birth.day||1);
-      const last=death.year*10000+(death.month||12)*100+(death.day||death.days[(death.month||12)-1]);
-      if(last<first)throw Error('Datum úmrtí nesmí předcházet narození.');
+      if(latest(death)<earliest(birth))throw Error('Datum úmrtí nesmí předcházet narození.');
     }
   }
   // Každá partnerská dvojice je ve stejné generační úrovni. Rodič musí být o úroveň výše.
@@ -163,6 +222,6 @@
   function descendants(t,start){const found=new Set([start]),q=[start];for(let i=0;i<q.length;i++){for(const r of t.relations){if(r.kind==='parent'&&r.a===q[i]&&!found.has(r.b)){found.add(r.b);q.push(r.b);}}}return found;}
   function ancestors(t,start){const found=new Set([start]),q=[start];for(let i=0;i<q.length;i++){for(const r of t.relations){if(r.kind==='parent'&&r.b===q[i]&&!found.has(r.a)){found.add(r.a);q.push(r.a);}}}return found;}
   function branch(t,start){const ids=new Set([...ancestors(t,start),...descendants(t,start)]);for(const r of t.relations){if(r.kind==='partner'&&(ids.has(r.a)||ids.has(r.b))){ids.add(r.a);ids.add(r.b);}}return {...t,persons:t.persons.filter(p=>ids.has(p.id)),relations:t.relations.filter(r=>ids.has(r.a)&&ids.has(r.b))};}
-  const api={KEY,NOTE_TYPES,NAME_TYPES,EVENT_TYPES,PARENT_TYPES,PARTNER_TYPES,SORTS,PALETTES,notesOf,preferences,sortPersons,id,person,tree,fullname,get,year,formatDate,lifespan,eventsOf,withEvents,relationsOf,related,sample,fresh,load,save,validatePerson,generations,addRelation,replacePerson,removePerson,ancestors,descendants,branch};
+  const api={KEY,NOTE_TYPES,NAME_TYPES,EVENT_TYPES,DATE_PRECISIONS,PARENT_TYPES,PARTNER_TYPES,SORTS,PALETTES,notesOf,preferences,sortPersons,id,person,tree,fullname,get,year,formatDate,splitDate,calendarParts,isoDate,isDateRange,eventDate,eventDateDisplay,lifespan,eventsOf,withEvents,relationsOf,related,sample,fresh,load,save,validatePerson,generations,addRelation,replacePerson,removePerson,ancestors,descendants,branch};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Model=api;
 })(globalThis);
