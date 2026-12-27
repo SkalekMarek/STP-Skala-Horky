@@ -11,7 +11,16 @@
   const normal=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const matching=(t,q)=>{const a=normal(q.trim());return M.sortPersons(t.persons.filter(p=>normal([M.fullname(p),p.place,p.job].join(' ')).includes(a)),db.preferences.sort);};
   const relationLabel=(r,i)=>r.kind==='partner'?'Partner/ka':r.a===i?'Dítě':'Rodič';
-  function save(){try{M.save(db,storage);$('saveStatus').classList.remove('error');$('saveStatus').lastElementChild.textContent='Uloženo v zařízení';return true;}catch(e){$('saveStatus').classList.add('error');$('saveStatus').lastElementChild.textContent='Data nejsou uložena';notify('Uložení selhalo. Změny zatím zůstaly pouze v otevřené aplikaci.');return false;}}
+  function save(next=db){
+    const status=$('saveStatus');
+    try{
+      M.save(next,storage);status.classList.remove('error');status.lastElementChild.textContent='Uloženo v zařízení';return true;
+    }catch(e){
+      status.classList.add('error');status.lastElementChild.textContent='Data nejsou uložena';
+      notify(next===db?'Uložení selhalo. Změny zatím zůstaly pouze v otevřené aplikaci.':'Dokument se nepodařilo odstranit.');
+      return false;
+    }
+  }
   function notify(s){clearTimeout(toastTimer);$('toast').textContent=s;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,4200);}
   function updateHeader(){
     const t=current(),description=$('treeDescription');
@@ -25,15 +34,17 @@
   function sideList(){const t=current(),rows=matching(t,$('sidebarSearch').value);$('sideList').innerHTML=rows.length?rows.map(p=>`<button class="person-row ${esc(p.sex)}${selected===p.id?' selected':''}" data-person="${esc(p.id)}">${avatar(p)}<span class="person-info"><strong>${esc(M.fullname(p))}</strong><small>${esc(M.lifespan(p))}</small></span></button>`).join(''):'<p class="empty-list">Žádné odpovídající osoby.</p>';}
   function table(){const t=current(),rows=matching(t,$('tableSearch').value);$('personTable').innerHTML=rows.map(p=>`<tr><td><button class="table-name" data-person="${esc(p.id)}">${avatar(p)}${esc(M.fullname(p))}</button></td><td>${esc(fmtDate(p.birth))}</td><td>${esc(fmtDate(p.death))}</td><td>${esc(p.place||'—')}</td><td>${esc(p.job||'—')}</td><td><button class="btn secondary slim" data-edit="${esc(p.id)}">Upravit</button></td></tr>`).join('');$('tableEmpty').textContent=t.persons.length?'Žádná odpovídající osoba.':'Zatím nebyla přidána žádná osoba.';$('tableEmpty').hidden=!!rows.length;}
   // Volby vzhledu a řazení jsou společné pro všechny místní rodokmeny.
-  const paletteSamples={classic:'#805b42',forest:'#52765e',navy:'#59758d',plum:'#966174'};
   function updateAppearance(){
     const {theme,palette}=db.preferences;document.documentElement.dataset.theme=theme;document.documentElement.dataset.palette=palette;
     document.querySelectorAll('.mode-option').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===theme)));
-    document.querySelectorAll('.palette-option').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.palette===palette)));
+    $('paletteSelect').value=palette;
   }
   function initAppearance(){
-    $('paletteOptions').innerHTML=Object.entries(M.PALETTES).map(([v,n])=>`<button type="button" class="palette-option" data-palette="${v}" aria-pressed="false"><span class="palette-swatch" aria-hidden="true" style="background:${paletteSamples[v]}"></span>${esc(n)}</button>`).join('');
-    document.querySelectorAll('.mode-option,.palette-option').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.theme)db.preferences.theme=b.dataset.theme;else db.preferences.palette=b.dataset.palette;updateAppearance();save();}));updateAppearance();
+    const paletteSelect=$('paletteSelect');
+    paletteSelect.innerHTML=Object.entries(M.PALETTES).map(([value,name])=>`<option value="${value}">${esc(name)}</option>`).join('');
+    paletteSelect.onchange=()=>{db.preferences.palette=paletteSelect.value;updateAppearance();save();};
+    document.querySelectorAll('.mode-option').forEach(b=>b.addEventListener('click',()=>{db.preferences.theme=b.dataset.theme;updateAppearance();save();}));
+    updateAppearance();
   }
   function closeSort(except=null){let wasOpen=false;document.querySelectorAll('.sort-control').forEach(c=>{if(c===except)return;const m=c.querySelector('.sort-menu'),b=c.querySelector('.sort-toggle');if(!m.hidden)wasOpen=true;m.hidden=true;b.setAttribute('aria-expanded','false');});return wasOpen;}
   function updateSortMenus(){document.querySelectorAll('.sort-control').forEach(c=>{const m=c.querySelector('.sort-menu'),b=c.querySelector('.sort-toggle');b.title=`Seřadit osoby: ${M.SORTS[db.preferences.sort]}`;m.innerHTML=Object.entries(M.SORTS).map(([v,n])=>`<button type="button" class="sort-option" data-sort="${v}" aria-pressed="${v===db.preferences.sort}"><span>${esc(n)}</span><span class="tick" aria-hidden="true">${v===db.preferences.sort?'✓':''}</span></button>`).join('');});}
@@ -73,6 +84,19 @@
   function removePerson(){const t=current(),p=M.get(t,selected);if(!p)return;confirmAction('Odstranit osobu',`Opravdu odstranit osobu ${M.fullname(p)}? Zmizí také všechny její rodinné vazby.`,'Odstranit',()=>{M.removePerson(t,p.id);selected=null;viewMode='all';const ok=save();refresh(true);if(ok)notify('Osoba odstraněna.');});}
   function unlink(id){const t=current();confirmAction('Odstranit vazbu','Tím se odstraní pouze spojení mezi osobami. Obě osoby zůstanou v evidenci.','Odstranit vazbu',()=>{t.relations=t.relations.filter(r=>r.id!==id);const ok=save();refresh(true);if(ok)notify('Vazba odstraněna.');});}
   function newTree(){open('Nový rodokmen',`<form id="newTreeForm"><label for="newName">Název rodokmenu</label><input id="newName" required maxlength="100" placeholder="Např. Rodina Svobodových" autofocus><label for="newDescription">Popis (volitelný)</label><textarea id="newDescription" rows="3" maxlength="500"></textarea>${actions('Vytvořit rodokmen')}</form>`);$('newTreeForm').onsubmit=e=>{e.preventDefault();const n=$('newName').value.trim();if(!n){error(Error('Zadejte název rodokmenu.'));return;}const t=M.tree(n,$('newDescription').value.trim());db.trees.push(t);db.active=t.id;selected=null;viewMode='all';$('sidebarSearch').value=$('tableSearch').value='';save();close();location.hash='strom';setPage('strom');refresh(true);};}
+  function removeTree(){
+    const tree=current();
+    confirmAction('Odstranit dokument',`Opravdu odstranit dokument „${tree.name}“ včetně všech osob a vazeb? Tuto akci nelze vrátit.`,'Odstranit dokument',()=>{
+      const trees=db.trees.filter(t=>t.id!==tree.id);
+      if(!trees.length)trees.push(M.tree());
+      const next={...db,trees,active:trees[0].id};
+      if(!save(next))return;
+      db=next;selected=null;viewMode='all';
+      $('sidebarSearch').value=$('tableSearch').value='';
+      refresh(true);notify('Dokument odstraněn.');
+    });
+  }
+  $('deleteTree').onclick=removeTree;
   $('treeSelect').onchange=e=>{db.active=e.target.value;selected=null;viewMode='all';$('sidebarSearch').value=$('tableSearch').value='';save();refresh(true);};
   $('settingsForm').onsubmit=e=>{e.preventDefault();const name=$('settingsName').value.trim();if(!name){notify('Název nesmí být prázdný.');return;}const t=current();t.name=name;t.description=$('settingsNote').value.trim();const ok=save();refresh(false);if(ok)notify('Nastavení uloženo.');};
   $('newTree').onclick=newTree;$('addPerson').onclick=$('emptyAdd').onclick=()=>personForm();$('sidebarSearch').oninput=sideList;$('tableSearch').oninput=table;

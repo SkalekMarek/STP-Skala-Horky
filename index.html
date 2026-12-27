@@ -53,10 +53,16 @@
           </div>
         </div>
         <div class="setting-row">
-          <span id="paletteLabel">Barevná paleta</span>
-          <div class="palette-options" id="paletteOptions" role="group" aria-labelledby="paletteLabel"></div>
+          <label for="paletteSelect">Barevná paleta</label>
+          <div class="palette-choice">
+            <select id="paletteSelect"></select>
+            <span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
         </div>
       </section>
+      <div class="document-actions">
+        <button id="deleteTree" class="btn danger" type="button">Odstranit dokument</button>
+      </div>
     </section>
   </main>
   <dialog id="modal"><div class="dialog-header"><h2 id="modalTitle"></h2><button class="icon-btn" id="closeModal" aria-label="Zavřít dialog">×</button></div><div id="modalBody"></div></dialog>
