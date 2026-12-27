@@ -21,7 +21,12 @@
       <label for="${id}">${label}</label>
       <div class="calendar-anchor">
         <input id="${id}" name="${name}" maxlength="80" autocomplete="off" placeholder="Např. 17. 1. 1962" value="${esc(value?M.formatDate(value):'')}">
-        <button type="button" class="btn secondary slim calendar-toggle" data-calendar aria-controls="eventCalendar" aria-haspopup="dialog" aria-expanded="false">Kalendář</button>
+        <button type="button" class="icon-btn calendar-toggle" data-calendar aria-label="Kalendář" title="Kalendář" aria-controls="eventCalendar" aria-haspopup="dialog" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <rect x="3.5" y="5.5" width="17" height="15" rx="2.25"/>
+            <path d="M7.5 3.5v4m9-4v4M3.5 10.5h17M8 14.5h1.5m5 0H16M8 17.5h1.5m5 0H16"/>
+          </svg>
+        </button>
       </div>
     </div>`;
   }

@@ -155,6 +155,7 @@ body.person-editing main {
   margin-top: 4px;
 }
 .editor-fields .calendar-anchor input {margin: 0}
+.calendar-anchor .calendar-toggle {width: 40px;height: auto;min-height: 36px}
 .calendar-toggle[aria-expanded="true"] {background: var(--hover);border-color: var(--focus)}
 
 .event-calendar {
