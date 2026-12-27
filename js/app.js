@@ -80,15 +80,30 @@
       ['Povolání',p.job?.trim()]
     ].filter(([,value])=>value);
     const notes=M.notesOf(p);
-    const relations=M.relationsOf(t,p.id).sort((a,b)=>relationLabel(a,p.id,t).localeCompare(relationLabel(b,p.id,t),'cs')).map(r=>{
-      const other=M.get(t,M.related(r,p.id));
-      if(!other)return '';
-      const name=esc(M.fullname(other));
-      return `<div class="relation-row">
-        <button class="link-person" data-person="${esc(other.id)}" title="${name}">${name}</button>
-        <span>${esc(relationLabel(r,p.id,t))}</span>
-        <button class="unlink" data-unlink="${esc(r.id)}" aria-label="Odstranit vazbu s osobou ${name}" title="Odstranit vazbu">×</button>
-      </div>`;
+    const relations=M.relationsOf(t,p.id);
+    // Stejný detail osoby funguje v normálním i rozšířeném stromu.
+    const relationGroups=[
+      ['Rodiče',r=>r.kind==='parent'&&r.b===p.id],
+      ['Partneři',r=>r.kind==='partner'],
+      ['Děti',r=>r.kind==='parent'&&r.a===p.id],
+      ['Ostatní vztahy',r=>r.kind==='association']
+    ].map(([label,belongs])=>{
+      const rows=relations.filter(belongs).map(r=>({r,other:M.get(t,M.related(r,p.id))}))
+        .filter(({other})=>other)
+        .sort((a,b)=>M.fullname(a.other).localeCompare(M.fullname(b.other),'cs'))
+        .map(({r,other})=>{
+          const name=esc(M.fullname(other));
+          const subtype=M.relationTypeLabel(r.kind,r.type);
+          const description=r.kind==='association'?r.label:
+            r.kind==='parent'&&r.a===p.id?[M.childLabel(other),subtype].filter(Boolean).join(' · '):subtype;
+          return `<div class="relation-row">
+            <button type="button" class="link-person" data-person="${esc(other.id)}" title="${name}">${avatar(other)}
+              <span class="relation-text"><span class="relation-name">${name}</span>${description?`<small class="relation-kind">${esc(description)}</small>`:''}</span>
+            </button>
+            <button type="button" class="unlink" data-unlink="${esc(r.id)}" aria-label="Odstranit vazbu s osobou ${name}" title="Odstranit vazbu">×</button>
+          </div>`;
+        }).join('');
+      return rows?`<div class="relation-group"><h4>${label}</h4>${rows}</div>`:'';
     }).join('');
     panel.innerHTML=`
       <div class="inspector-header">
@@ -105,7 +120,7 @@
           ${info.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}
         </dl></div>`:''}
         <div class="detail-section">
-          ${relations?`<h3>RODINA A VZTAHY</h3>${relations}`:''}
+          <h3>RODINA A VZTAHY</h3>${relationGroups}
           <div class="detail-actions">
             <button class="btn secondary slim" data-action="link">＋ Přidat vazbu</button>
             <button class="btn secondary slim" data-action="relative">＋ Přidat příbuzného</button>
@@ -195,11 +210,16 @@
     setPage(destination);
   }
 
-  const treePanel=$('treePanel');
+  const treePanel=$('treePanel'), inspectorPanel=$('inspector');
+  const inspectorHome=inspectorPanel.parentElement;
   const fullscreenElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
   let nativeTreeFullscreen=false;
   function setTreeExpanded(expanded){
     document.body.classList.toggle('expanded',expanded);
+    // Nativní fullscreen zobrazuje jen podstrom zvoleného elementu.
+    // Přesouváme existující panel, aby se zachovaly jeho události a obsah.
+    const destination=expanded?treePanel:inspectorHome;
+    if(inspectorPanel.parentElement!==destination)destination.append(inspectorPanel);
     const button=$('expand');
     button.textContent=expanded?'×':'⛶';
     button.title=expanded?'Ukončit celou obrazovku':'Zobrazit na celou obrazovku';
