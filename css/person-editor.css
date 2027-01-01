@@ -392,3 +392,41 @@ body.person-editing main {
   .record-summary {grid-column: 2;align-self: start}
   .record-row summary {row-gap: 0}
 }
+
+.place-field {position:relative;min-width:0}
+.place-status {display:block;margin-top:4px;color:var(--muted);font-size:12px}
+.place-suggestions {
+  position:absolute;
+  z-index:3;
+  inset:calc(100% + 4px) 0 auto;
+  min-width:min(240px,calc(100vw - 56px));
+  padding:4px;
+  border:1px solid var(--line-dark);
+  border-radius:6px;
+  background:var(--paper);
+  box-shadow:var(--shadow);
+}
+.place-suggestions-above {inset-block:auto calc(100% + 4px)}
+.place-suggestions ul {max-height:240px;overflow:auto;overscroll-behavior:contain;margin:0;padding:0;list-style:none}
+.place-suggestions li {padding:6px 8px;border-radius:4px;cursor:pointer;overflow-wrap:anywhere}
+.place-suggestions li:is(:hover,[aria-selected="true"]) {background:var(--hover)}
+.place-suggestions li strong,.place-suggestions li small {display:block}
+.place-suggestions li small,.place-message {color:var(--muted);font-size:12px}
+.place-message {padding:6px 8px}
+.place-online {
+  min-height:38px;
+  width:100%;
+  padding:7px 8px;
+  border:0;
+  border-top:1px solid var(--line);
+  background:transparent;
+  color:var(--brown);
+  text-align:left;
+  text-decoration:underline;
+}
+.place-online:hover {background:var(--hover)}
+
+@media (max-width:640px), (pointer:coarse) and (max-width:1000px) and (max-height:540px) {
+  .place-suggestions {position:relative;inset:auto;min-width:0;margin-top:4px}
+  .place-suggestions li,.place-online {min-height:44px}
+}

@@ -156,7 +156,8 @@ body:has(.tree-sheet[open],#modal[open]) {overflow:hidden}
   .tree-node {-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .tree-node strong {font-size:clamp(13px,calc(8.5px / var(--tree-scale,1)),28px)}
   .tree-node small {font-size:clamp(11px,calc(7px / var(--tree-scale,1)),22px);overflow:hidden;text-overflow:ellipsis}
-  .tree-overview .tree-node {justify-content:center;text-align:center;padding:4px 7px;line-height:1.15}
+  .tree-overview .tree-node {justify-content:center;text-align:center;padding:3px;line-height:1.15}
+  .tree-overview .tree-node .node-name-short {font-size:clamp(13px,calc(8px / var(--tree-scale,1)),28px)}
   .tree-overview .avatar {display:none}
   .tree-overview .tree-node small {margin-top:1px}
   .viewport-legend,.zoom-controls {position:static;align-self:center;box-shadow:none;background:transparent}
@@ -280,3 +281,6 @@ body:has(.tree-sheet[open],#modal[open]) {overflow:hidden}
   .viewport-legend {grid-area:2/2;padding:8px 10px}
   .tree-footer {display:none}
 }
+
+.tree-node .node-name-short,.tree-overview .node-name-full {display:none}
+.tree-overview .node-name-short {display:block}

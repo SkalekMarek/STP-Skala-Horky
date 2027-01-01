@@ -6,10 +6,12 @@
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/person-editor.css">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/event-map.css">
 </head>
 <body>
   <header class="topbar">
-    <nav aria-label="Hlavní navigace"><a href="#strom" data-page="strom">Rodokmen</a><a href="#osoby" data-page="osoby">Osoby</a><a href="#nastaveni" data-page="nastaveni">Nastavení</a></nav>
+    <nav aria-label="Hlavní navigace"><a href="#strom" data-page="strom">Rodokmen</a><a href="#osoby" data-page="osoby">Osoby</a><a href="#mapa" data-page="mapa">Mapa</a><a href="#nastaveni" data-page="nastaveni">Nastavení</a></nav>
     <div class="save-status" id="saveStatus" role="status"><span class="status-dot"></span><span>Uloženo v zařízení</span></div>
   </header>
   <main>
@@ -18,8 +20,8 @@
         <div class="tree-chooser">
           <div class="tree-picker">
             <h1 id="treeTitle"></h1>
-            <span class="tree-caret" aria-hidden="true"></span>
-            <select id="treeSelect" aria-label="Vyberte rodokmen"></select>
+            <span class="tree-caret" aria-hidden="true" hidden></span>
+            <select id="treeSelect" aria-label="Vyberte rodokmen" hidden></select>
           </div>
           <button id="newTree" class="icon-btn" type="button" title="Nový rodokmen" aria-label="Nový rodokmen"><span class="center-plus" aria-hidden="true"></span></button>
         </div>
@@ -35,6 +37,31 @@
       <aside id="inspector" class="inspector panel" aria-label="Detail osoby" hidden></aside>
     </section>
     <section id="page-osoby" class="page panel persons-page" hidden><div class="section-heading"><div><h2>Evidence osob</h2><p>Všechny osoby v tomto rodokmenu.</p></div><div class="person-filters table-filters"><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="tableSearch" type="search" placeholder="Hledat jméno, místo…" aria-label="Hledat v evidenci osob"></div><div class="sort-control"><button type="button" class="icon-btn sort-toggle" title="Seřadit osoby" aria-label="Seřadit osoby" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M4 5h11M4 10h8M4 15h5M18 5v14m-4-4 4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="sort-menu" hidden></div></div></div></div><div class="table-scroll"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Jméno</th><th role="columnheader" scope="col">Narození</th><th role="columnheader" scope="col">Úmrtí</th><th role="columnheader" scope="col">Místo narození</th><th role="columnheader" scope="col"><span class="sr-only">Akce</span></th></tr></thead><tbody id="personTable" role="rowgroup"></tbody></table></div><p id="tableEmpty" class="table-empty" hidden></p></section>
+    <section id="page-mapa" class="page panel map-page" aria-labelledby="mapTitle" hidden>
+      <div class="section-heading">
+        <h2 id="mapTitle">Mapa událostí</h2>
+        <button id="mapFit" class="btn secondary slim" type="button" disabled>Všechna místa</button>
+      </div>
+      <div class="map-layout">
+        <div class="map-frame">
+          <div id="eventMap" class="event-map" role="region" aria-label="Mapa životních událostí"></div>
+          <p id="mapStatus" class="map-status" role="status" hidden></p>
+        </div>
+        <aside class="map-sidebar" aria-labelledby="mapPlacesTitle">
+          <h3 id="mapPlacesTitle">Místa událostí</h3>
+          <ul id="mapPlaces" class="map-places"></ul>
+          <p id="mapEmpty" class="map-empty" hidden></p>
+          <details id="mapUnlocated" class="map-unlocated" hidden>
+            <summary></summary>
+            <div class="map-unlocated-events"></div>
+          </details>
+        </aside>
+      </div>
+      <footer class="map-sources">
+        <a href="https://www.geonames.org/" target="_blank" rel="noopener">Místopis GeoNames</a>
+        <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Nahlásit chybu v mapě</a>
+      </footer>
+    </section>
     <section id="page-nastaveni" class="page panel settings-page" hidden>
       <div class="section-heading"><h2>Nastavení</h2></div>
       <form id="settingsForm">
@@ -173,5 +200,7 @@
   <div id="toast" class="toast" role="status" hidden></div>
   <script src="js/model.js"></script><script src="js/tree.js"></script>
   <script src="js/person-files.js"></script><script src="js/event-calendar.js"></script>
+  <script src="js/places.js"></script><script src="js/place-picker.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script><script src="js/event-map.js"></script>
   <script src="js/person-editor.js"></script><script src="js/app.js"></script>
 </body></html>

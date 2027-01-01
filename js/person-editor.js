@@ -70,6 +70,7 @@
     const lists=new Map([...form.querySelectorAll('[data-list]')].map(list=>[list.dataset.list,list]));
     const title=$('personEditorTitle'), saveButton=$('savePersonEditor');
     const calendar=root.EventCalendar.calendar(form);
+    const placePicker=root.PlacePicker.picker(form);
     let session=null;
 
     function showError(text=''){
@@ -89,7 +90,7 @@
           :choice('type','Typ události',{'':'Vyberte…',...M.EVENT_TYPES}))+
           eventDateFields(data.date)+
           input('title','Upřesnění',data.title,'maxlength="120"')+
-          input('place','Místo',data.place,'maxlength="160"')+
+          root.PlacePicker.field(data.place)+
           area('description','Popis',data.description);
         case 'relation': return choice('other','Osoba',{'':'Vyberte…',...session.people},data.other)+
           choice('role','Tato osoba je',{'':'Vyberte vztah…',...(data.required?familyRoles:roles)},data.role)+
@@ -170,6 +171,7 @@
         if(data.required)row.querySelector('[name="other"]').disabled=true;
       }
       lists.get(kind).append(row);
+      if(kind==='event')placePicker.bind(row.querySelector('[name="place"]'),data.location);
       updateSummary(row);
       if(expanded)row.querySelector('input,select,textarea').focus();
     }
@@ -202,6 +204,7 @@
         .sort((a,b)=>M.fullname(a).localeCompare(M.fullname(b),'cs')).map(p=>[p.id,M.fullname(p)]));
       session={tree,person,people,photo:person.photo||'',attachments:[...(person.attachments||[])],
         staged:new Map(),dirty:false,saving:false,portraitPending:false};
+      placePicker.start(tree);
       form.reset();
       $('personEditorBackLabel').textContent=backLabel;
       title.textContent=person.first||person.last?M.fullname(person):'Nová osoba';
@@ -224,10 +227,13 @@
     }
 
     function readEvents(){
-      return readRows('event').flatMap(({precision,dateEnd,...event})=>{
+      return [...lists.get('event').children].flatMap(row=>{
+        const {precision,dateEnd,...event}=rowData(row);
         if(precision==='exact'&&!Object.values(event).some(Boolean))return [];
         if(!event.type)throw Error('Vyberte typ životní události.');
         if(event.type==='other'&&!event.title)throw Error('U jiné životní události vyplňte upřesnění.');
+        const location=placePicker.selection(row.querySelector('[name="place"]'));
+        if(location)event.location=location;
         return [{...event,date:M.eventDate({date:event.date,precision,dateEnd})}];
       });
     }
@@ -373,6 +379,7 @@
       event.preventDefault();
       if(!session||session.saving||session.portraitPending)return;
       calendar.close();
+      placePicker.close();
       const current=session;
       showError();
       try{
@@ -392,7 +399,7 @@
     }
     return {
       start,
-      stop(){calendar.close();session=null;showError();},
+      stop(){calendar.close();placePicker.close();session=null;showError();},
       get dirty(){return !!session?.dirty;},
       get saving(){return !!session?.saving;}
     };

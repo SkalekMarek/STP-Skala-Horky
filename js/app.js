@@ -85,7 +85,10 @@
     const note=t.description?.trim();
     description.hidden=!note||sampleDescriptions.includes(note);
     description.textContent=description.hidden?'':t.description;
-    $('treeSelect').innerHTML=db.trees.map(a=>`<option value="${esc(a.id)}" ${a.id===db.active?'selected':''}>${esc(a.name)}</option>`).join('');
+    const picker=$('treeSelect'), canSwitch=db.trees.length>1;
+    picker.hidden=!canSwitch;
+    picker.previousElementSibling.hidden=!canSwitch;
+    picker.innerHTML=db.trees.map(a=>`<option value="${esc(a.id)}" ${a.id===db.active?'selected':''}>${esc(a.name)}</option>`).join('');
   }
   function sideList(){const t=current(),rows=matching(t,$('sidebarSearch').value);$('sideList').innerHTML=rows.length?rows.map(p=>`<button class="person-row ${esc(p.sex)}${selected===p.id?' selected':''}" data-person="${esc(p.id)}">${avatar(p)}<span class="person-info"><strong>${esc(M.fullname(p))}</strong><small>${esc(M.lifespan(p))}</small></span></button>`).join(''):'<p class="empty-list">Žádné odpovídající osoby.</p>';}
   function table(){
@@ -189,7 +192,11 @@
       </div>`;
   }
   function draw(fit=false){view.render(current(),selected,fit);}
-  function refresh(fit=false){updateHeader();sideList();table();inspector();draw(fit);if(page==='nastaveni'){const t=current();$('settingsName').value=t.name;$('settingsNote').value=t.description;}}
+  function refresh(fit=false){
+    updateHeader();sideList();table();inspector();draw(fit);
+    if(page==='nastaveni'){const t=current();$('settingsName').value=t.name;$('settingsNote').value=t.description;}
+    if(page==='mapa')eventMap.show(current());
+  }
   function select(id,{go=false,fromList=false}={}){
     if(!M.get(current(),id))return;
     selected=id;
@@ -203,7 +210,7 @@
     });
   }
   function setPage(p){
-    page=['strom','osoby','nastaveni','upravit'].includes(p)?p:'strom';
+    page=['strom','osoby','mapa','nastaveni','upravit'].includes(p)?p:'strom';
     if(page!=='strom')treeSheet.close();
     document.body.classList.toggle('tree-page',page==='strom');
     document.body.classList.toggle('person-editing',page==='upravit');
@@ -217,16 +224,21 @@
     if(page!=='strom'&&document.body.classList.contains('expanded'))exitTreeFullscreen();
     if(page==='nastaveni'){const t=current();$('settingsName').value=t.name;$('settingsNote').value=t.description;}
     if(page==='osoby')table();
+    if(page==='mapa')eventMap.show(current());
     if(page==='strom')requestAnimationFrame(()=>view.fit());
   }
   const editorForm=$('personEditorForm');
   const editor=PersonEditor.editor(editorForm,{onSave:commitPerson,onBack:backFromEditor});
+  const eventMap=EventMap.create($('page-mapa'),{
+    openPerson:id=>select(id,{go:true,fromList:true}),
+    editPerson:id=>personForm(id)
+  });
 
   function personForm(id=null,relativeTo=null){
     const tree=current(), old=id?M.get(tree,id):null;
     if(id&&!old)return;
     const parent=relativeTo?M.get(tree,relativeTo):null;
-    const backLabel={strom:'Rodokmen',osoby:'Evidence osob',nastaveni:'Nastavení'}[page];
+    const backLabel={strom:'Rodokmen',osoby:'Evidence osob',mapa:'Mapa',nastaveni:'Nastavení'}[page];
     editorOrigin={page,id,sheet:treeSheet.open,focus:document.activeElement,scroll:window.scrollY,storage:storedVersion};
     setPage('upravit');
     editor.start(tree,old||M.person(),parent,backLabel);

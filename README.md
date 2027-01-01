@@ -14,6 +14,8 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 - Založení, pojmenování, výběr a odstranění rodokmenu.
 - Evidence osob: vytvoření, úprava, odstranění a vyhledávání podle jména, místa nebo povolání. Oba seznamy lze řadit podle příjmení nebo data narození vzestupně a sestupně.
 - Samostatný editor osoby s totožností a variantami jména, životními událostmi, rodinou a dalšími vztahy, typovanými poznámkami a přílohami.
+- Našeptávání míst u všech životních událostí. Česká a slovenská sídla fungují bez připojení. Po krátké prodlevě aplikace hledá napsaný název také v Open-Meteo a doplní blízké shody z celého světa. Výběr uloží souřadnice k události. Místo lze uložit i jako volný text.
+- Mapa událostí seskupuje události do špendlíků podle místa. U starších údajů dohledá jednoznačná místní jména, ostatní zobrazí v seznamu míst bez souřadnic. Pro mapový podklad je potřeba připojení a otevření aplikace přes web nebo lokální HTTP server.
 - Portréty se lokálně zmenšují na max. 420 px. Přílohy se ukládají v původní velikosti do úložiště prohlížeče. Pokud prohlížeč nepovolí IndexedDB, přílohy se ukládají do dostupné kapacity `localStorage`.
 - Světlý nebo tmavý režim se čtyřmi barevnými paletami; zvolené předvolby se ukládají do prohlížeče.
 - Přidávání nových příbuzných i vazeb mezi existujícími osobami; odstranění jednotlivých vazeb.
@@ -30,6 +32,7 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 - `js/app.js`: ovládání formulářů, navigace, seznamy a propojení UI s datovou vrstvou.
 - `js/person-editor.js` a `css/person-editor.css`: formulář pro úpravu osoby a jeho rozložení.
 - `js/person-files.js`: místní ukládání a načítání souborů připojených k osobě.
+- `js/places.js`, `js/place-picker.js` a `js/event-map.js`: katalog míst, našeptávač v editoru a mapa aktivního rodokmenu.
 - `tests/model.test.js`: základní automatické kontroly modelu a rozložení. Spusťte `node tests/model.test.js` (vyžaduje Node.js pouze pro testy).
 - `tests/tree-interaction.test.js`: jednotkové kontroly rozlišení kliknutí a tažení. Spusťte `node tests/tree-interaction.test.js`.
 - `tests/tree-layout.test.js`: kontrola středů vazeb, oddělení rodin a okrajů stromu. Spusťte `node tests/tree-layout.test.js`.
@@ -43,6 +46,12 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 
 ## Hranice prototypu
 Tato verze neobsahuje import ani export GEDCOM (výstup 3 – 14. 2. 2027), cloudové přihlášení ani synchronizaci. Generační model očekává, že rodič je o úroveň výše a partneři ve stejné úrovni. Osoba může mít nejvýše dva biologické nebo blíže neurčené rodiče a další vazby, například adoptivní. Jiné vztahy, třeba kmotrovství, jsou v evidenci osoby a neovlivňují rozložení stromu.
+
+## Podklady mapy
+
+- Místopis obsahuje výběr sídel z českého a slovenského exportu GeoNames z 1. 1. 2027. Název Prahy a názvy krajů jsou lokalizované. [GeoNames](https://www.geonames.org/export/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Vyhledávání mimo místní katalog používá geokódování Open-Meteo. [Dokumentace Open-Meteo](https://open-meteo.com/en/docs/geocoding-api)
+- Mapové dlaždice poskytuje OpenStreetMap a vykresluje je Leaflet 1.9.4. [OpenStreetMap](https://www.openstreetmap.org/copyright) · [Licence Leafletu](vendor/leaflet/LICENSE)
 
 ## Kontrola pro členy týmu před odevzdáním
 - Otevřít aplikaci, přidat prázdný rodokmen a alespoň dvě osoby, propojit je.
