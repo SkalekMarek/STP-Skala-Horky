@@ -68,7 +68,8 @@
     const query=normal(q.trim());
     return M.sortPersons(t.persons.filter(p=>{
       const names=(p.names||[]).map(name=>[name.first,name.last].filter(Boolean).join(' '));
-      return normal([M.fullname(p),p.nickname,p.callName,p.place,birthplace(p),p.job,...names].join(' ')).includes(query);
+      const attributes=M.attributesOf(p).flatMap(record=>[record.title,record.place,record.value]);
+      return normal([M.fullname(p),p.nickname,p.callName,p.place,birthplace(p),p.job,...names,...attributes].join(' ')).includes(query);
     }),db.preferences.sort);
   };
   function save(next=db,failureMessage){
@@ -126,6 +127,12 @@
     updateSortMenus();document.querySelectorAll('.sort-control').forEach(c=>{const m=c.querySelector('.sort-menu'),b=c.querySelector('.sort-toggle');b.onclick=()=>{const open=m.hidden;closeSort(c);m.hidden=!open;b.setAttribute('aria-expanded',String(open));};m.onclick=e=>{const opt=e.target.closest('[data-sort]');if(!opt)return;db.preferences.sort=opt.dataset.sort;updateSortMenus();closeSort();b.focus();sideList();table();save();};});
     document.addEventListener('click',e=>{if(!e.target.closest('.sort-control'))closeSort();});
   }
+  function detailSection(title,items){
+    if(!items.length)return '';
+    return `<div class="detail-section"><h3>${title}</h3><dl class="detail-grid">
+      ${items.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}
+    </dl></div>`;
+  }
   function inspector(){
     const t=current(),p=M.get(t,selected),panel=$('inspector');
     panel.hidden=!p;
@@ -139,9 +146,15 @@
     const info=[
       ['Datum narození',birth?fmtDate(birth):''],
       ['Datum úmrtí',death?fmtDate(death):''],
-      ['Místo narození',birthplace(p).trim()],
-      ['Povolání',p.job?.trim()]
+      ['Místo narození',birthplace(p).trim()]
     ].filter(([,value])=>value);
+    const attributes=M.attributesOf(p).map(record=>{
+      if(!M.isDatedAttribute(record))return [record.label,record.value];
+      const place=Places.location(record.location);
+      const date=record.date?fmtDate(record.date):'';
+      return [M.ATTRIBUTE_TYPES[record.type],[record.title||record.description,place?Places.displayName(place):record.place,date]
+        .filter(Boolean).join(' · ')];
+    }).filter(([label,value])=>label&&value);
     const notes=M.notesOf(p);
     const relations=M.relationsOf(t,p.id);
     // Stejný detail osoby funguje v normálním i rozšířeném stromu.
@@ -179,9 +192,8 @@
           ${years?`<p>${esc(years)}</p>`:''}
           <button class="btn secondary slim" data-edit="${esc(p.id)}">Upravit osobu</button>
         </div>
-        ${info.length?`<div class="detail-section"><h3>ZÁKLADNÍ ÚDAJE</h3><dl class="detail-grid">
-          ${info.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}
-        </dl></div>`:''}
+        ${detailSection('ZÁKLADNÍ ÚDAJE',info)}
+        ${detailSection('ATRIBUTY OSOBY',attributes)}
         <div class="detail-section">
           <h3>RODINA A VZTAHY</h3>${relationGroups}
           <div class="detail-actions">

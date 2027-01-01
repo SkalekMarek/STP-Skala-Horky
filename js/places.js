@@ -129,8 +129,8 @@
   function registered(tree){
     const places=new Map();
     for(const person of tree.persons){
-      for(const event of M.eventsOf(person)){
-        const place=location(event.location);
+      for(const record of M.datedRecordsOf(person)){
+        const place=location(record.location);
         if(place)places.set(placeKey(place),place);
       }
     }
@@ -251,31 +251,31 @@
     });
   }
 
-  function mapEvents(tree){
+  function mapRecords(tree){
     const saved=registered(tree), groups=new Map(), unresolved=[];
     const resolvedNames=new Map();
     for(const person of tree.persons){
-      for(const event of M.eventsOf(person)){
-        if(!event.place?.trim())continue;
-        const key=normalize(event.place);
-        const assigned=location(event.location);
-        if(!assigned&&!resolvedNames.has(key))resolvedNames.set(key,exact(event.place,saved));
+      for(const record of M.datedRecordsOf(person)){
+        if(!record.place?.trim())continue;
+        const key=normalize(record.place);
+        const assigned=location(record.location);
+        if(!assigned&&!resolvedNames.has(key))resolvedNames.set(key,exact(record.place,saved));
         const place=assigned||resolvedNames.get(key);
-        const item={person,event};
+        const item={person,record};
         if(!place){unresolved.push(item);continue;}
         const id=placeKey(place);
-        if(!groups.has(id))groups.set(id,{id,place,events:[]});
-        groups.get(id).events.push(item);
+        if(!groups.has(id))groups.set(id,{id,place,records:[]});
+        groups.get(id).records.push(item);
       }
     }
     const byPerson=(a,b)=>byName.compare(M.fullname(a.person),M.fullname(b.person));
-    for(const group of groups.values())group.events.sort(byPerson);
+    for(const group of groups.values())group.records.sort(byPerson);
     return {
       groups:[...groups.values()].sort((a,b)=>byName.compare(displayName(a.place),displayName(b.place))||
         byName.compare(description(a.place),description(b.place))),
-      unresolved:unresolved.sort((a,b)=>byName.compare(a.event.place,b.event.place)||byPerson(a,b))
+      unresolved:unresolved.sort((a,b)=>byName.compare(a.record.place,b.record.place)||byPerson(a,b))
     };
   }
 
-  root.Places={load,normalize,location,countryName,displayName,labels,description,samePlace,registered,exact,suggest,searchOnline,confident,mapEvents,photonPlace};
+  root.Places={load,normalize,location,countryName,displayName,labels,description,samePlace,registered,exact,suggest,searchOnline,confident,mapRecords,photonPlace};
 })(globalThis);

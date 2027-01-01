@@ -40,7 +40,7 @@
       hint.hidden=!place;
       hint.textContent=place?`${place.street?'Dnešní adresa':'Dnešní poloha'} · ${P.description(place)||P.displayName(place)}`:'';
       history.hidden=true;
-      const row=field.closest('[data-row="event"]');
+      const row=field.closest('[data-row]');
       const recorded=row.querySelector('[name="historicalCountry"]').value;
       const token={};
       historyUpdates.set(field,token);
@@ -176,7 +176,7 @@
       const field=event.target;
       if(!field.matches('.place-field input')){
         if(['date','dateEnd','precision','historicalCountry'].includes(field.name)){
-          const placeField=field.closest('[data-row="event"]')?.querySelector('[name="place"]');
+          const placeField=field.closest('[data-row]')?.querySelector('[name="place"]');
           if(placeField)showStatus(placeField);
         }
         return;

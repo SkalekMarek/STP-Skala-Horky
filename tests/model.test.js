@@ -46,15 +46,14 @@ console.log('Řazení, poznámky a předvolby: kontroly prošly.');
 const family=M.sample();
 const eva=M.get(family,'p6');
 assert.deepEqual(M.eventsOf(eva),[
-  {type:'birth',date:'1962-01-17',place:'Kolín'},
-  {type:'occupation',title:'Knihovnice'}
+  {type:'birth',date:'1962-01-17',place:'Kolín'}
 ]);
+assert.deepEqual(M.attributesOf(eva),[{type:'occupation',title:'Knihovnice'}]);
 const edited=M.withEvents({...eva,names:[{type:'birth',last:'Dvořáková'}],
   attachments:[{id:'priloha',name:'Fotografie.jpg',size:30}]},[
   {type:'birth',date:'kolem 1962',place:'Kolín'},
-  {type:'occupation',title:'Knihovnice',date:'1980–2000'},
   {type:'death',date:'2020'}
-]);
+],[{type:'occupation',title:'Knihovnice',date:'1980–2000'}]);
 const evaRelations=M.relationsOf(family,eva.id);
 const patch=[
   ...evaRelations,
@@ -76,6 +75,28 @@ assert.doesNotThrow(()=>M.validatePerson(M.withEvents(eva,[{type:'birth',date:'2
 assert.throws(()=>M.validatePerson(M.withEvents(eva,[{type:'birth',date:'2000'},{type:'birth',date:'2001'}])),/jen jednu/);
 assert.deepEqual(M.eventsOf(M.withEvents(eva,[])),[]);
 console.log('Editor osoby: starší údaje, data událostí a rozšířené vztahy prošly kontrolou.');
+
+const location={name:'Nymburk',lat:50.18605,lng:15.04167,country:'CZ'};
+const olderAttributes=[
+  {type:'occupation',title:'Truhlář',date:'od 1951 do 1968',place:'Nymburk',location,
+    description:'Podle živnostenského listu',historicalPlace:'Nymburk',historicalCountry:'Československo'},
+  {type:'residence',place:'Nymburk',date:'od 1951',location},
+  {type:'education',title:'Učňovská škola',date:'1947'},
+  {type:'military',title:'Vojenská služba',date:'1950'}
+];
+const olderEvents=[{type:'birth',date:'1932'},{type:'migration',date:'1951',place:'Nymburk'}];
+const olderPerson=M.person({first:'Jiří',birth:'1932',job:'Truhlář',events:[...olderAttributes,...olderEvents],
+  attributes:[{label:'Řemeslnický cech',value:'Truhláři'}]});
+const olderTree={...M.tree(),persons:[olderPerson]};
+const loaded=M.load({getItem:()=>JSON.stringify({version:2,active:olderTree.id,trees:[olderTree]})}).trees[0].persons[0];
+assert.deepEqual(M.eventsOf(loaded),olderEvents);
+assert.deepEqual(M.attributesOf(loaded),[...olderPerson.attributes,...olderAttributes]);
+const separated=M.withEvents(loaded,M.eventsOf(loaded));
+assert.deepEqual(separated.events,olderEvents);
+assert.deepEqual(separated.attributes,M.attributesOf(loaded));
+assert.deepEqual(M.withEvents(separated,separated.events).attributes,separated.attributes);
+assert.equal(M.withEvents(separated,separated.events,[]).job,'');
+assert.throws(()=>M.validatePerson(M.withEvents(separated,separated.events,[{type:'residence',date:'1900-02-29'}])),/Neplatné datum/);
 
 // Zapsaná i vybraná data se zobrazují stejně. Starší textový zápis se dál načítá.
 assert.deepEqual(M.splitDate('okolo 1850'),{date:'1850',precision:'about',dateEnd:''});

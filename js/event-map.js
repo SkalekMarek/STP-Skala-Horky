@@ -1,20 +1,21 @@
-/* Mapa životních událostí aktivního rodokmenu. */
+/* Mapa míst životních událostí a atributů aktivního rodokmenu. */
 (function(root){
   'use strict';
   const M=root.Model, P=root.Places, H=root.HistoricalCountries, {esc}=root.TreeUI;
   const defaultCenter=[49.82,15.47];
 
-  function eventTitle(event){
-    return event.type==='other'?event.title:[M.EVENT_TYPES[event.type],event.title].filter(Boolean).join(' · ');
+  function recordTitle(record){
+    const type=M.EVENT_TYPES[record.type]||M.ATTRIBUTE_TYPES[record.type];
+    return record.type==='other'?record.title:[type,record.title].filter(Boolean).join(' · ');
   }
 
-  function eventsMarkup(items,unresolved=false){
-    return `<ul class="map-events">${items.map(({person,event,period})=>{
-      const date=event.date?M.formatDate(event.date):'';
+  function recordList(items,unresolved){
+    return `<ul class="map-events">${items.map(({person,record,period})=>{
+      const date=record.date?M.formatDate(record.date):'';
       const action=unresolved?'data-map-edit':'data-map-person';
-      const historicalName=period?.kind==='approximate'?`${period.name} (přibližně)`:period?.name||event.historicalCountry;
-      const facts=[eventTitle(event),date].filter(Boolean).join(' · ');
-      const historicalPlace=[event.historicalPlace,historicalName].filter(Boolean).join(' · ');
+      const historicalName=period?.kind==='approximate'?`${period.name} (přibližně)`:period?.name||record.historicalCountry;
+      const facts=[recordTitle(record),date].filter(Boolean).join(' · ');
+      const historicalPlace=[record.historicalPlace,historicalName].filter(Boolean).join(' · ');
       return `<li>
         <button type="button" class="map-event" ${action}="${esc(person.id)}">
           <strong>${esc(M.fullname(person))}</strong>
@@ -25,12 +26,20 @@
     }).join('')}</ul>`;
   }
 
-  function unresolvedGroups(events){
+  function recordsMarkup(items,unresolved=false){
+    const attributes=items.filter(({record})=>M.isDatedAttribute(record));
+    if(!attributes.length)return recordList(items,unresolved);
+    const events=items.filter(({record})=>!M.isDatedAttribute(record));
+    return `${events.length?`<h5 class="map-record-heading">Životní události</h5>${recordList(events,unresolved)}`:''}
+      <h5 class="map-record-heading">Atributy osoby</h5>${recordList(attributes,unresolved)}`;
+  }
+
+  function unresolvedGroups(records){
     const groups=new Map();
-    for(const item of events){
-      const key=P.normalize(item.event.place);
-      if(!groups.has(key))groups.set(key,{name:item.event.place.trim(),events:[]});
-      groups.get(key).events.push(item);
+    for(const item of records){
+      const key=P.normalize(item.record.place);
+      if(!groups.has(key))groups.set(key,{name:item.record.place.trim(),records:[]});
+      groups.get(key).records.push(item);
     }
     return [...groups.values()];
   }
@@ -45,7 +54,7 @@
     function startMap(groups){
       if(map||!root.L)return;
       const L=root.L;
-      map=L.map(canvas,{scrollWheelZoom:false,attributionControl:false,zoomControl:false,fadeAnimation:false});
+      map=L.map(canvas,{scrollWheelZoom:true,attributionControl:false,zoomControl:false,fadeAnimation:false});
       fitView(groups.map(({place})=>[place.lat,place.lng]));
       L.control.zoom({zoomInTitle:'Přiblížit mapu',zoomOutTitle:'Oddálit mapu'}).addTo(map);
       L.control.attribution({prefix:false}).addTo(map);
@@ -70,21 +79,21 @@
     }
 
     function popupMarkup(group){
-      const {place,events}=group;
+      const {place,records}=group;
       const details=[place.street?'Dnešní adresa':'',P.description(place)].filter(Boolean).join(' · ');
       return `<div class="map-popup">
         <h3>${esc(P.displayName(place))}</h3>
         ${details?`<p>${esc(details)}</p>`:''}
-        ${eventsMarkup(events)}
+        ${recordsMarkup(records)}
       </div>`;
     }
 
     function addMarker(group){
-      const {place,events,id}=group;
+      const {place,records,id}=group;
       const L=root.L;
       const name=P.displayName(place);
       const icon=L.divIcon({
-        className:'map-pin',html:`<span aria-hidden="true">${events.length}</span>`,
+        className:'map-pin',html:`<span aria-hidden="true">${records.length}</span>`,
         iconSize:[44,44],iconAnchor:[22,39],popupAnchor:[0,-25]
       });
       const marker=L.marker([place.lat,place.lng],{icon,title:name}).addTo(layer);
@@ -96,9 +105,13 @@
       const popup=marker.getPopup();
       marker.on('popupopen',()=>{
         selectPlace(id);
-        popup.getElement().querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label','Zavřít události');
+        marker.getElement()?.classList.add('map-pin-active');
+        popup.getElement().querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label','Zavřít podrobnosti místa');
       });
-      marker.on('popupclose',()=>selectPlace(null));
+      marker.on('popupclose',()=>{
+        selectPlace(null);
+        marker.getElement()?.classList.remove('map-pin-active');
+      });
       markers.set(id,marker);
     }
 
@@ -122,21 +135,21 @@
     }
 
     function renderList(groups,unresolved){
-      list.innerHTML=groups.map(({id,place,events})=>`<li>
+      list.innerHTML=groups.map(({id,place,records})=>`<li>
         <button type="button" class="map-place" data-map-place="${esc(id)}" aria-controls="eventMap">
           <span><strong>${esc(P.displayName(place))}</strong><small>${esc(P.description(place))}</small></span>
-          <span class="map-count" aria-label="Počet událostí: ${events.length}">${events.length}</span>
+          <span class="map-count" aria-label="Počet záznamů: ${records.length}">${records.length}</span>
         </button>
       </li>`).join('');
       empty.hidden=!!groups.length;
-      empty.textContent=unresolved.length?'Zatím žádné místo se souřadnicemi.':'Přidejte místo k životní události a objeví se na mapě.';
+      empty.textContent=unresolved.length?'Zatím žádné místo se souřadnicemi.':'Přidejte místo k události nebo atributu osoby a objeví se na mapě.';
       const missing=unresolvedGroups(unresolved);
       unmapped.hidden=!missing.length;
       if(missing.length){
         unmapped.querySelector('summary').textContent=`Místa k upřesnění (${missing.length})`;
         unmapped.querySelector('.map-unlocated-events').innerHTML=`
           <p>Vyberte přesné místo v editoru osoby.</p>
-          ${missing.map(group=>`<section><h4>${esc(group.name)}</h4>${eventsMarkup(group.events,true)}</section>`).join('')}`;
+          ${missing.map(group=>`<section><h4>${esc(group.name)}</h4>${recordsMarkup(group.records,true)}</section>`).join('')}`;
       }
     }
 
@@ -145,26 +158,26 @@
       layer?.clearLayers();
       markers.clear();
       list.replaceChildren();
-      empty.textContent='Načítám místa událostí…';
+      empty.textContent='Načítám místa…';
       empty.hidden=false;
       unmapped.hidden=true;
       fit.disabled=true;
       await P.load();
       if(sequence!==version||section.hidden)return;
-      const {groups,unresolved}=P.mapEvents(tree);
+      const {groups,unresolved}=P.mapRecords(tree);
       startMap(groups);
-      await Promise.all(groups.flatMap(group=>group.events.map(async item=>{
-        item.period=await H.resolve(group.place,item.event.date,item.event.historicalCountry);
+      await Promise.all(groups.flatMap(group=>group.records.map(async item=>{
+        item.period=await H.resolve(group.place,item.record.date,item.record.historicalCountry);
       })));
       if(sequence!==version||section.hidden)return;
       renderList(groups,unresolved);
       fit.disabled=!groups.length||!map;
       if(!map){
-        status.textContent='Mapa není dostupná. Události najdete v seznamu míst.';
+        status.textContent='Mapa není dostupná. Záznamy najdete v seznamu míst.';
         status.hidden=false;
         for(const group of groups){
           const item=list.querySelector(`[data-map-place="${CSS.escape(group.id)}"]`).parentElement;
-          item.insertAdjacentHTML('beforeend',eventsMarkup(group.events));
+          item.insertAdjacentHTML('beforeend',recordsMarkup(group.records));
         }
         return;
       }

@@ -7,9 +7,15 @@
   const NAME_TYPES = Object.freeze({ birth:'Rodné jméno', married:'Po sňatku', former:'Dřívější jméno', alias:'Přezdívka nebo alias', other:'Jiná varianta' });
   const EVENT_TYPES = Object.freeze({
     birth:'Narození', death:'Úmrtí', baptism:'Křest', burial:'Pohřeb', marriage:'Sňatek', divorce:'Rozvod',
-    adoption:'Osvojení', residence:'Bydliště', education:'Vzdělání', occupation:'Povolání', migration:'Stěhování',
-    census:'Sčítání lidu', military:'Vojenská služba', other:'Jiná událost'
+    adoption:'Osvojení', migration:'Přestěhování', graduation:'Ukončení studia', retirement:'Odchod do důchodu',
+    militaryEnlistment:'Nástup do vojenské služby', militaryDischarge:'Ukončení vojenské služby',
+    naturalization:'Nabytí občanství', census:'Sčítání lidu', other:'Jiná událost'
   });
+  const ATTRIBUTE_TYPES = Object.freeze({
+    occupation:'Povolání', residence:'Bydliště', education:'Vzdělání', military:'Vojenská služba',
+    citizenship:'Občanství', religion:'Náboženské vyznání', language:'Jazyk'
+  });
+  const isDatedAttribute=record=>Object.hasOwn(ATTRIBUTE_TYPES,record?.type);
   const DATE_PRECISIONS = Object.freeze({
     exact:'Přesně',about:'Okolo',before:'Před',until:'Do',after:'Po',since:'Od',between:'Mezi',span:'Od–do'
   });
@@ -134,18 +140,30 @@
   const year = value => dateKey(value).slice(0,4);
   const lifespan = p => year(p.birth)||year(p.death)?`${year(p.birth)||'?'} – ${year(p.death)}`:'Životní data neznámá';
   function eventsOf(p){
-    if(Array.isArray(p?.events))return p.events;
+    if(Array.isArray(p?.events))return p.events.filter(event=>!isDatedAttribute(event));
     const events=[];
     if(p?.birth||p?.place)events.push({type:'birth',date:p.birth||'',place:p.place||''});
     if(p?.death)events.push({type:'death',date:p.death});
-    if(p?.job)events.push({type:'occupation',title:p.job});
     return events;
   }
-  function withEvents(p,events){
-    const birth=events.find(event=>event.type==='birth');
-    const death=events.find(event=>event.type==='death');
-    const job=events.find(event=>event.type==='occupation'&&(event.title||event.description));
-    return {...p,events,birth:birth?.date||'',death:death?.date||'',place:birth?.place||'',job:job?.title||job?.description||''};
+  function attributesOf(p){
+    const stored=Array.isArray(p?.attributes)?p.attributes.filter(Boolean):[];
+    const legacy=Array.isArray(p?.events)?p.events.filter(isDatedAttribute):[];
+    const attributes=[...stored,...legacy];
+    if(p?.job&&!attributes.some(record=>record.type==='occupation'))attributes.push({type:'occupation',title:p.job});
+    return attributes;
+  }
+  const datedRecordsOf=p=>[...eventsOf(p),...attributesOf(p).filter(isDatedAttribute)];
+  function withEvents(p,events,attributes){
+    const lifeEvents=events.filter(event=>!isDatedAttribute(event));
+    const legacy=events.filter(isDatedAttribute);
+    const stored=attributes??attributesOf(p).filter(record=>!legacy.some(attribute=>attribute.type===record.type));
+    const personAttributes=[...legacy,...stored.filter(record=>!legacy.includes(record))];
+    const birth=lifeEvents.find(event=>event.type==='birth');
+    const death=lifeEvents.find(event=>event.type==='death');
+    const job=personAttributes.find(record=>record.type==='occupation'&&(record.title||record.description));
+    return {...p,events:lifeEvents,attributes:personAttributes,birth:birth?.date||'',death:death?.date||'',
+      place:birth?.place||'',job:job?.title||job?.description||''};
   }
   const relationsOf = (t,i) => t.relations.filter(r=>r.a===i||r.b===i);
   const related = (r,i) => r.a===i?r.b:r.a;
@@ -156,7 +174,7 @@
     for(const person of tree.persons){
       const date=samplePragueBirths[person.id];
       if(!date||person.birth!==date||person.place!=='Praha')continue;
-      const events=eventsOf(person);
+      const events=Array.isArray(person.events)?person.events:eventsOf(person);
       const birth=events.find(event=>event.type==='birth'&&event.date===date&&event.place==='Praha');
       if(birth&&!birth.location)person.events=events.map(event=>event===birth?{...event,location:{...samplePrague}}:event);
     }
@@ -209,8 +227,8 @@
     }
     // Přibližná data a otevřené rozsahy nemají jednoznačné pořadí.
     const birth=exactDate(p.birth),death=exactDate(p.death);
-    for(const event of eventsOf(p)){
-      if(event.date)eventDate(splitDate(event.date));
+    for(const record of datedRecordsOf(p)){
+      if(record.date)eventDate(splitDate(record.date));
     }
     if(birth&&death){
       if(latest(death)<earliest(birth))throw Error('Datum úmrtí nesmí předcházet narození.');
@@ -261,6 +279,6 @@
     return next;
   }
   function removePerson(t,i){t.persons=t.persons.filter(p=>p.id!==i);t.relations=t.relations.filter(r=>r.a!==i&&r.b!==i);}
-  const api={KEY,NOTE_TYPES,NAME_TYPES,EVENT_TYPES,DATE_PRECISIONS,PARENT_TYPES,PARTNER_TYPES,SORTS,PALETTES,childLabel,relationTypeLabel,notesOf,preferences,sortPersons,id,person,tree,fullname,get,year,formatDate,splitDate,calendarParts,isoDate,isDateRange,eventDate,eventDateBounds,eventDateDisplay,lifespan,eventsOf,withEvents,relationsOf,related,sample,fresh,load,save,validatePerson,generations,addRelation,replacePerson,removePerson};
+  const api={KEY,NOTE_TYPES,NAME_TYPES,EVENT_TYPES,ATTRIBUTE_TYPES,DATE_PRECISIONS,PARENT_TYPES,PARTNER_TYPES,SORTS,PALETTES,childLabel,relationTypeLabel,notesOf,preferences,sortPersons,id,person,tree,fullname,get,year,formatDate,splitDate,calendarParts,isoDate,isDateRange,eventDate,eventDateBounds,eventDateDisplay,lifespan,eventsOf,attributesOf,isDatedAttribute,datedRecordsOf,withEvents,relationsOf,related,sample,fresh,load,save,validatePerson,generations,addRelation,replacePerson,removePerson};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Model=api;
 })(globalThis);

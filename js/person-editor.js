@@ -31,11 +31,11 @@
     </div>`;
   }
 
-  function eventDateFields(value){
+  function dateFields(value,attribute){
     const {date,precision,dateEnd}=M.splitDate(value);
     return `<div class="event-date-fields record-wide">
-      ${dateField('date','Datum',date)}
-      ${choice('precision','Přesnost',M.DATE_PRECISIONS,precision)}
+      ${dateField('date',attribute?'Datum nebo začátek období':'Datum',date)}
+      ${choice('precision',attribute?'Přesnost období':'Přesnost',M.DATE_PRECISIONS,precision)}
       <div data-date-end${M.isDateRange(precision)?'':' hidden'}>${dateField('dateEnd','Konec období',dateEnd)}</div>
     </div>`;
   }
@@ -85,18 +85,24 @@
           input('date','Období',data.date,'maxlength="80"')+
           input('first','Jméno',data.first,'maxlength="80"')+
           input('last','Příjmení',data.last,'maxlength="80"');
-        case 'event': return (data.type
-          ?`<input type="hidden" name="type" value="${esc(data.type)}">`
-          :choice('type','Typ události',{'':'Vyberte…',...M.EVENT_TYPES}))+
-          eventDateFields(data.date)+
-          input('title','Upřesnění',data.title,'maxlength="120"')+
-          root.PlacePicker.field(data.place)+
-          `<details class="historical-country record-wide"${data.historicalCountry||data.historicalPlace?' open':''}>
-            <summary>Dobové označení podle pramene</summary>
-            ${input('historicalPlace','Dobový název místa nebo adresa',data.historicalPlace,'maxlength="160"')}
-            ${input('historicalCountry','Dobová země podle pramene',data.historicalCountry,'maxlength="120"')}
-          </details>`+
-          area('description','Popis',data.description);
+        case 'event':
+        case 'personal-attribute': {
+          const attribute=kind==='personal-attribute';
+          const types=attribute?M.ATTRIBUTE_TYPES:M.EVENT_TYPES;
+          return (data.type
+            ?`<input type="hidden" name="type" value="${esc(data.type)}">`
+            :choice('type',attribute?'Typ atributu':'Typ události',{'':'Vyberte…',...types}))+
+            (attribute?input('title','Hodnota',data.title,'maxlength="120"'):'')+
+            dateFields(data.date,attribute)+
+            (attribute?'':input('title','Upřesnění',data.title,'maxlength="120"'))+
+            root.PlacePicker.field(data.place)+
+            `<details class="historical-country record-wide"${data.historicalCountry||data.historicalPlace?' open':''}>
+              <summary>Dobové označení podle pramene</summary>
+              ${input('historicalPlace','Dobový název místa nebo adresa',data.historicalPlace,'maxlength="160"')}
+              ${input('historicalCountry','Dobová země podle pramene',data.historicalCountry,'maxlength="120"')}
+            </details>`+
+            area('description','Popis',data.description);
+        }
         case 'relation': return choice('other','Osoba',{'':'Vyberte…',...session.people},data.other)+
           choice('role','Tato osoba je',{'':'Vyberte vztah…',...(data.required?familyRoles:roles)},data.role)+
           choice('type','Druh vazby',{'':'Neuvedeno',...typesFor(data.role)},data.type)+
@@ -127,6 +133,10 @@
           label=M.EVENT_TYPES[data.type]||'Nová událost';
           if(data.title)label=data.type==='other'?data.title:`${label} · ${data.title}`;
           description=[M.eventDateDisplay(data),data.place].filter(Boolean).join(' · ');
+          break;
+        case 'personal-attribute':
+          label=M.ATTRIBUTE_TYPES[data.type]||'Nový atribut';
+          description=[data.title,data.place,M.eventDateDisplay(data)].filter(Boolean).join(' · ');
           break;
         case 'relation':
           label=session.people[data.other]||'Nová vazba';
@@ -176,7 +186,8 @@
         if(data.required)row.querySelector('[name="other"]').disabled=true;
       }
       lists.get(kind).append(row);
-      if(kind==='event')placePicker.bind(row.querySelector('[name="place"]'),data.location);
+      const placeField=row.querySelector('[name="place"]');
+      if(placeField)placePicker.bind(placeField,data.location);
       updateSummary(row);
       if(expanded)row.querySelector('input,select,textarea').focus();
     }
@@ -219,8 +230,11 @@
       for(const list of lists.values())list.replaceChildren();
       const relations=M.relationsOf(tree,person.id).map(r=>baseRelation(r,person));
       if(parent)relations.push({other:parent.id,required:true});
+      const attributes=M.attributesOf(person);
       const groups={name:person.names,event:M.eventsOf(person),relation:relations,note:M.notesOf(person),
-        address:person.addresses,website:person.websites,attribute:person.attributes};
+        address:person.addresses,website:person.websites,
+        attribute:attributes.filter(record=>!M.isDatedAttribute(record)),
+        'personal-attribute':attributes.filter(M.isDatedAttribute)};
       for(const [kind,rows] of Object.entries(groups))for(const data of rows||[])appendRow(kind,data);
       $('personExtraDetails').open=false;
       renderPortrait();renderAttachments();showError();
@@ -231,15 +245,16 @@
       return [...lists.get(kind).children].map(rowData);
     }
 
-    function readEvents(){
-      return [...lists.get('event').children].flatMap(row=>{
-        const {precision,dateEnd,...event}=rowData(row);
-        if(precision==='exact'&&!Object.values(event).some(Boolean))return [];
-        if(!event.type)throw Error('Vyberte typ životní události.');
-        if(event.type==='other'&&!event.title)throw Error('U jiné životní události vyplňte upřesnění.');
+    function readDatedRows(kind){
+      return [...lists.get(kind).children].flatMap(row=>{
+        const {precision,dateEnd,...record}=rowData(row);
+        if(precision==='exact'&&!Object.values(record).some(Boolean))return [];
+        if(!record.type)throw Error(kind==='event'?'Vyberte typ životní události.':'Vyberte typ atributu osoby.');
+        if(record.type==='other'&&!record.title)throw Error('U jiné životní události vyplňte upřesnění.');
+        if(kind==='personal-attribute'&&precision!=='exact'&&!record.date)throw Error('Doplňte datum nebo začátek období atributu.');
         const location=placePicker.selection(row.querySelector('[name="place"]'));
-        if(location)event.location=location;
-        return [{...event,date:M.eventDate({date:event.date,precision,dateEnd})}];
+        if(location)record.location=location;
+        return [{...record,date:M.eventDate({date:record.date,precision,dateEnd})}];
       });
     }
 
@@ -274,10 +289,10 @@
       if(person.addresses.some(item=>!item.address))throw Error('Doplňte adresu k uvedenému období.');
       person.websites=readRows('website').filter(item=>item.url||item.label);
       if(person.websites.some(item=>!/^https?:\/\//i.test(item.url)))throw Error('Webový odkaz musí začínat http:// nebo https://.');
-      person.attributes=readRows('attribute').filter(item=>item.label||item.value);
-      if(person.attributes.some(item=>!item.label||!item.value))throw Error('U vlastního údaje vyplňte název i hodnotu.');
+      const customAttributes=readRows('attribute').filter(item=>item.label||item.value);
+      if(customAttributes.some(item=>!item.label||!item.value))throw Error('U vlastního údaje vyplňte název i hodnotu.');
       person.attachments=session.attachments;
-      return M.withEvents(person,readEvents());
+      return M.withEvents(person,readDatedRows('event'),[...readDatedRows('personal-attribute'),...customAttributes]);
     }
 
     async function download(id){
@@ -327,8 +342,9 @@
     });
     form.addEventListener('change',event=>{
       if(!session)return;
-      const field=event.target, row=field.closest('[data-row="event"]');
-      if(!row||!['date','precision'].includes(field.name))return;
+      const field=event.target, dateFields=field.closest('.event-date-fields');
+      if(!dateFields||!['date','precision'].includes(field.name))return;
+      const row=dateFields.closest('[data-row]');
       const precision=row.querySelector('[name="precision"]');
       if(field.name==='date'&&precision.value==='exact'){
         const parts=M.splitDate(field.value);

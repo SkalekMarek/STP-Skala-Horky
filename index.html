@@ -39,16 +39,16 @@
     <section id="page-osoby" class="page panel persons-page" hidden><div class="section-heading"><div><h2>Evidence osob</h2><p>Všechny osoby v tomto rodokmenu.</p></div><div class="person-filters table-filters"><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="tableSearch" type="search" placeholder="Hledat jméno, místo…" aria-label="Hledat v evidenci osob"></div><div class="sort-control"><button type="button" class="icon-btn sort-toggle" title="Seřadit osoby" aria-label="Seřadit osoby" aria-expanded="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="M4 5h11M4 10h8M4 15h5M18 5v14m-4-4 4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="sort-menu" hidden></div></div></div></div><div class="table-scroll"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Jméno</th><th role="columnheader" scope="col">Narození</th><th role="columnheader" scope="col">Úmrtí</th><th role="columnheader" scope="col">Místo narození</th><th role="columnheader" scope="col"><span class="sr-only">Akce</span></th></tr></thead><tbody id="personTable" role="rowgroup"></tbody></table></div><p id="tableEmpty" class="table-empty" hidden></p></section>
     <section id="page-mapa" class="page panel map-page" aria-labelledby="mapTitle" hidden>
       <div class="section-heading">
-        <h2 id="mapTitle">Mapa událostí</h2>
+        <h2 id="mapTitle">Mapa rodokmenu</h2>
         <button id="mapFit" class="btn secondary slim" type="button" disabled>Všechna místa</button>
       </div>
       <div class="map-layout">
         <div class="map-frame">
-          <div id="eventMap" class="event-map" role="region" aria-label="Mapa životních událostí"></div>
+          <div id="eventMap" class="event-map" role="region" aria-label="Mapa míst v rodokmenu"></div>
           <p id="mapStatus" class="map-status" role="status" hidden></p>
         </div>
         <aside class="map-sidebar" aria-labelledby="mapPlacesTitle">
-          <h3 id="mapPlacesTitle">Místa událostí</h3>
+          <h3 id="mapPlacesTitle">Místa v rodokmenu</h3>
           <ul id="mapPlaces" class="map-places"></ul>
           <p id="mapEmpty" class="map-empty" hidden></p>
           <details id="mapUnlocated" class="map-unlocated" hidden>
@@ -131,19 +131,9 @@
                       <label class="editor-check"><input type="checkbox" name="private"> Označit záznam jako soukromý</label>
                     </div>
                     <div class="editor-subsection">
-                      <h3>Adresy</h3>
-                      <div class="record-list" data-list="address"></div>
-                      <button class="btn secondary slim" type="button" data-add-row="address">Přidat adresu</button>
-                    </div>
-                    <div class="editor-subsection">
                       <h3>Webové odkazy</h3>
                       <div class="record-list" data-list="website"></div>
                       <button class="btn secondary slim" type="button" data-add-row="website">Přidat odkaz</button>
-                    </div>
-                    <div class="editor-subsection">
-                      <h3>Vlastní údaje</h3>
-                      <div class="record-list" data-list="attribute"></div>
-                      <button class="btn secondary slim" type="button" data-add-row="attribute">Přidat vlastní údaj</button>
                     </div>
                   </details>
                 </div>
@@ -157,14 +147,35 @@
                 </div>
               </div>
             </section>
-            <section id="editor-events" class="editor-section" aria-labelledby="editorEventsTitle">
-              <div class="editor-section-heading">
-                <h2 id="editorEventsTitle">Životní události</h2>
-                <button class="btn secondary slim" type="button" data-add-row="event">Přidat událost</button>
-              </div>
-              <div class="record-list" data-list="event"></div>
-            </section>
-            <div class="editor-related">
+            <div class="editor-section-stack">
+              <section id="editor-events" class="editor-section" aria-labelledby="editorEventsTitle">
+                <div class="editor-section-heading">
+                  <h2 id="editorEventsTitle">Životní události</h2>
+                  <button class="btn secondary slim" type="button" data-add-row="event">Přidat událost</button>
+                </div>
+                <p class="editor-section-hint">Narození, sňatek, přestěhování a další okamžiky v životě.</p>
+                <div class="record-list" data-list="event"></div>
+              </section>
+              <section id="editor-attributes" class="editor-section" aria-labelledby="editorAttributesTitle">
+                <div class="editor-section-heading">
+                  <h2 id="editorAttributesTitle">Atributy osoby</h2>
+                  <button class="btn secondary slim" type="button" data-add-row="personal-attribute">Přidat atribut</button>
+                </div>
+                <p class="editor-section-hint">Bydliště, povolání, vzdělání a další údaje s volitelným obdobím.</p>
+                <div class="record-list" data-list="personal-attribute"></div>
+                <div class="editor-subsection">
+                  <h3>Kontaktní adresy</h3>
+                  <div class="record-list" data-list="address"></div>
+                  <button class="btn secondary slim" type="button" data-add-row="address">Přidat adresu</button>
+                </div>
+                <div class="editor-subsection">
+                  <h3>Vlastní údaje</h3>
+                  <div class="record-list" data-list="attribute"></div>
+                  <button class="btn secondary slim" type="button" data-add-row="attribute">Přidat vlastní údaj</button>
+                </div>
+              </section>
+            </div>
+            <div class="editor-section-stack">
               <section id="editor-relations" class="editor-section" aria-labelledby="editorRelationsTitle">
                 <div class="editor-section-heading">
                   <h2 id="editorRelationsTitle">Rodina a vztahy</h2>
