@@ -13,14 +13,26 @@
       const date=event.date?M.formatDate(event.date):'';
       const action=unresolved?'data-map-edit':'data-map-person';
       const historicalName=period?.kind==='approximate'?`${period.name} (přibližně)`:period?.name||event.historicalCountry;
+      const facts=[eventTitle(event),date].filter(Boolean).join(' · ');
+      const historicalPlace=[event.historicalPlace,historicalName].filter(Boolean).join(' · ');
       return `<li>
-        ${unresolved?`<strong>${esc(event.place)}</strong>`:''}
-        <span>${esc([eventTitle(event),date].filter(Boolean).join(' · '))}</span>
-        ${event.historicalPlace?`<span>${esc(event.historicalPlace)}</span>`:''}
-        ${historicalName?`<span class="map-period">${esc(historicalName)}</span>`:''}
-        <button type="button" class="map-person" ${action}="${esc(person.id)}">${esc(M.fullname(person))}</button>
+        <button type="button" class="map-event" ${action}="${esc(person.id)}">
+          <strong>${esc(M.fullname(person))}</strong>
+          ${facts?`<span>${esc(facts)}</span>`:''}
+          ${historicalPlace?`<span class="map-period">${esc(historicalPlace)}</span>`:''}
+        </button>
       </li>`;
     }).join('')}</ul>`;
+  }
+
+  function unresolvedGroups(events){
+    const groups=new Map();
+    for(const item of events){
+      const key=P.normalize(item.event.place);
+      if(!groups.has(key))groups.set(key,{name:item.event.place.trim(),events:[]});
+      groups.get(key).events.push(item);
+    }
+    return [...groups.values()];
   }
 
   function create(section,{openPerson,editPerson}){
@@ -59,9 +71,10 @@
 
     function popupMarkup(group){
       const {place,events}=group;
+      const details=[place.street?'Dnešní adresa':'',P.description(place)].filter(Boolean).join(' · ');
       return `<div class="map-popup">
         <h3>${esc(P.displayName(place))}</h3>
-        <p>${esc([place.street?'Dnešní adresa':'Dnešní poloha',P.description(place)].filter(Boolean).join(' · '))}</p>
+        ${details?`<p>${esc(details)}</p>`:''}
         ${eventsMarkup(events)}
       </div>`;
     }
@@ -72,12 +85,12 @@
       const name=P.displayName(place);
       const icon=L.divIcon({
         className:'map-pin',html:`<span aria-hidden="true">${events.length}</span>`,
-        iconSize:[44,44],iconAnchor:[22,39],popupAnchor:[0,-35]
+        iconSize:[44,44],iconAnchor:[22,39],popupAnchor:[0,-25]
       });
       const marker=L.marker([place.lat,place.lng],{icon,title:name}).addTo(layer);
       marker.getElement().setAttribute('aria-label',name);
       marker.bindPopup(popupMarkup(group),{
-        maxWidth:Math.min(276,canvas.clientWidth-108),maxHeight:Math.min(210,canvas.clientHeight-104),
+        maxWidth:Math.min(276,canvas.clientWidth-108),maxHeight:Math.min(256,canvas.clientHeight-56),
         autoPanPaddingTopLeft:[60,12],autoPanPaddingBottomRight:[10,14]
       });
       const popup=marker.getPopup();
@@ -117,10 +130,13 @@
       </li>`).join('');
       empty.hidden=!!groups.length;
       empty.textContent=unresolved.length?'Zatím žádné místo se souřadnicemi.':'Přidejte místo k životní události a objeví se na mapě.';
-      unmapped.hidden=!unresolved.length;
-      if(unresolved.length){
-        unmapped.querySelector('summary').textContent=`Místa bez souřadnic (${unresolved.length})`;
-        unmapped.querySelector('.map-unlocated-events').innerHTML=eventsMarkup(unresolved,true);
+      const missing=unresolvedGroups(unresolved);
+      unmapped.hidden=!missing.length;
+      if(missing.length){
+        unmapped.querySelector('summary').textContent=`Místa k upřesnění (${missing.length})`;
+        unmapped.querySelector('.map-unlocated-events').innerHTML=`
+          <p>Vyberte přesné místo v editoru osoby.</p>
+          ${missing.map(group=>`<section><h4>${esc(group.name)}</h4>${eventsMarkup(group.events,true)}</section>`).join('')}`;
       }
     }
 

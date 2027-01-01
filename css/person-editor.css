@@ -244,12 +244,19 @@ body.person-editing main {
 
 .editor-subsection {margin-top: 20px}
 .editor-extra {margin-top: 18px}
-.editor-extra > summary {
+:is(.editor-extra,.historical-country) > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: fit-content;
-  padding: 3px 0;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 5px 2px;
   color: var(--brown);
   cursor: pointer;
+  list-style: none;
 }
+:is(.editor-extra,.historical-country) > summary:hover {text-decoration: underline}
 .editor-extra > .editor-fields {margin-top: 10px}
 
 .editor-portrait {
@@ -292,7 +299,7 @@ body.person-editing main {
   border-bottom: 1px solid var(--line);
 }
 
-.record-row summary {
+.record-row > summary {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
@@ -303,8 +310,9 @@ body.person-editing main {
   list-style: none;
 }
 
-.record-row summary::-webkit-details-marker {display: none}
-.record-row summary::before {
+:is(.record-row,.editor-extra,.historical-country) > summary::-webkit-details-marker {display: none}
+:is(.record-row,.editor-extra,.historical-country) > summary::before {
+  flex: none;
   width: 6px;
   height: 6px;
   border-right: 1px solid var(--muted);
@@ -313,9 +321,9 @@ body.person-editing main {
   content: '';
 }
 
-.record-row[open] summary::before {transform: rotate(45deg) translateY(-2px)}
-.record-row summary:hover,
-.record-row[open] summary {background: var(--subtle)}
+:is(.record-row,.editor-extra,.historical-country)[open] > summary::before {transform: rotate(45deg) translateY(-2px)}
+.record-row > summary:hover,
+.record-row[open] > summary {background: var(--subtle)}
 .record-title, .record-summary {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -372,7 +380,7 @@ body.person-editing main {
   .editor-fields :is(input, select, textarea):not([type="hidden"]):not([type="checkbox"]) {font-size:16px;min-height:44px}
   .editor-fields .editor-check {min-height:44px}
   .editor-check input {width:20px;height:20px}
-  .editor-extra > summary {padding-block:11px}
+  :is(.editor-extra,.historical-country) > summary {min-height:44px}
   .editor-action,.person-editor label.editor-file-button {min-height:44px}
   .person-editor label.editor-file-button {align-items:center}
   .editor-fields .event-date-fields > label select,.editor-fields .calendar-anchor input {height:46px}
@@ -388,16 +396,14 @@ body.person-editing main {
 @media (max-width: 380px) {
   .record-body > .editor-fields {grid-template-columns:minmax(0,1fr)}
   .event-date-fields {grid-template-columns: minmax(0, 1fr)}
-  .record-row summary {grid-template-columns: 8px minmax(0, 1fr)}
+  .record-row > summary {grid-template-columns: 8px minmax(0, 1fr);row-gap:0}
   .record-summary {grid-column: 2;align-self: start}
-  .record-row summary {row-gap: 0}
 }
 
 .place-field {position:relative;min-width:0}
 .editor-fields > label:has(> input[name="title"]) {grid-column:1/-1}
 .place-status {display:block;margin-top:4px;color:var(--muted);font-size:12px}
 .place-history {display:block;margin-top:2px;color:var(--brown);font-size:12px}
-.historical-country > summary {width:fit-content;padding:6px 0;color:var(--brown);cursor:pointer}
 .historical-country > label {max-width:320px}
 .place-suggestions {
   position:absolute;

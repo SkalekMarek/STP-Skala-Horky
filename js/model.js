@@ -149,6 +149,20 @@
   }
   const relationsOf = (t,i) => t.relations.filter(r=>r.a===i||r.b===i);
   const related = (r,i) => r.a===i?r.b:r.a;
+  const samplePragueBirths={p8:'1987-07-12',p9:'1990-04-04',p11:'2015-03-08',p12:'2018-12-11'};
+  const samplePrague={id:'geonames:3067696',name:'Praha',lat:50.08804,lng:14.42076,region:'Hlavní město Praha',country:'CZ'};
+
+  function locateSampleBirths(tree){
+    for(const person of tree.persons){
+      const date=samplePragueBirths[person.id];
+      if(!date||person.birth!==date||person.place!=='Praha')continue;
+      const events=eventsOf(person);
+      const birth=events.find(event=>event.type==='birth'&&event.date===date&&event.place==='Praha');
+      if(birth&&!birth.location)person.events=events.map(event=>event===birth?{...event,location:{...samplePrague}}:event);
+    }
+    return tree;
+  }
+
   function sample() {
     const t=tree('Rodina Novákových');
     const make=(key,first,last,sex,birth,death,place,job,note='')=>person({id:key,first,last,sex,birth,death,place,job,note});
@@ -169,10 +183,24 @@
     const add=(kind,a,b)=>t.relations.push({id:id(),kind,a,b});
     [['p1','p2'],['p3','p4'],['p5','p6'],['p8','p9']].forEach(([a,b])=>add('partner',a,b));
     [['p1','p5'],['p2','p5'],['p1','p7'],['p2','p7'],['p3','p6'],['p4','p6'],['p5','p8'],['p6','p8'],['p5','p10'],['p6','p10'],['p8','p11'],['p9','p11'],['p8','p12'],['p9','p12']].forEach(([a,b])=>add('parent',a,b));
-    return t;
+    return locateSampleBirths(t);
   }
   function fresh(){const t=sample();return {version:2,active:t.id,trees:[t],preferences:preferences()};}
-  function load(storage){try{const raw=storage.getItem(KEY);if(raw){const x=JSON.parse(raw);if(x.version===2&&Array.isArray(x.trees)&&x.trees.length&&x.trees.every(t=>Array.isArray(t.persons)&&Array.isArray(t.relations))){if(!x.trees.some(t=>t.id===x.active))x.active=x.trees[0].id;x.preferences=preferences(x.preferences);return x;}}}catch(e){console.warn('Načtení dat selhalo',e);}return fresh();}
+  function load(storage){
+    try{
+      const raw=storage.getItem(KEY);
+      if(raw){
+        const x=JSON.parse(raw);
+        if(x.version===2&&Array.isArray(x.trees)&&x.trees.length&&x.trees.every(t=>Array.isArray(t.persons)&&Array.isArray(t.relations))){
+          if(!x.trees.some(t=>t.id===x.active))x.active=x.trees[0].id;
+          x.preferences=preferences(x.preferences);
+          x.trees.forEach(locateSampleBirths);
+          return x;
+        }
+      }
+    }catch(error){console.warn('Načtení dat selhalo',error);}
+    return fresh();
+  }
   function save(db,storage){storage.setItem(KEY,JSON.stringify(db));}
   function validatePerson(p){
     if(!p.first.trim()&&!p.last.trim())throw Error('Zadejte alespoň jméno nebo příjmení.');

@@ -51,3 +51,23 @@ test('Uložené zahraniční místo se znovu nabízí a přežije načtení dat'
   assert.deepEqual(Places.suggest('Oslo',Places.registered(restored))[0],oslo);
   assert.equal(Places.mapEvents(restored).groups[0].events.length,2);
 });
+
+test('Ukázková Praha se zobrazí na mapě i u dříve uložených dat',async()=>{
+  await Places.load();
+  const db=Model.fresh();
+  const pragueMap=tree=>Places.mapEvents(tree).groups.find(group=>group.place.id==='geonames:3067696');
+  assert.equal(pragueMap(db.trees[0]).events.length,4);
+
+  const demo=db.trees[0];
+  for(const person of demo.persons)delete person.events;
+  const adam=Model.get(demo,'p12');
+  const slovakPrague=Places.suggest('Praha').find(place=>place.country==='SK'&&place.name==='Praha');
+  adam.events=[{type:'birth',place:'Praha',date:adam.birth,location:slovakPrague}];
+  const other=Model.person({first:'Nová osoba',birth:'1920',place:'Praha'});
+  demo.persons.push(other);
+
+  const [restored]=Model.load({getItem:()=>JSON.stringify(db)}).trees;
+  assert.equal(pragueMap(restored).events.length,3);
+  assert.equal(Model.eventsOf(Model.get(restored,'p12'))[0].location.country,'SK');
+  assert.equal(Places.mapEvents(restored).unresolved[0].person.id,other.id);
+});
