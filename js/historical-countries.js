@@ -1,33 +1,25 @@
 /* Časoprostorové přiřazení dnešní polohy k dobovému území. */
 (function(root){
   'use strict';
-  const M=root.Model;
+  const M=root.Model, czechNames=root.CzechHistoricalNames;
   const tiles=new Map(), pending=new Map();
   const day=value=>Date.UTC(Math.floor(value/10000),Math.floor(value/100)%100-1,value%100)/86400000;
   const firstDay=18160101, lastSnapshot=20231231, scale=1000;
-  const translations={
-    'Czechoslovakia':'Československo',
-    'Austria-Hungary':'Rakousko-Uhersko',
-    'Ottoman Empire':'Osmanská říše',
-    'German Democratic Republic':'Německá demokratická republika',
-    'Germany (Prussia)':'Německá říše',
-    'United States of America':'United States'
-  };
   // CShapes sdružuje některé historické názvy pod jediným identifikátorem.
   const namesByDate={
     'Austria-Hungary':[[0,'Rakouské císařství'],[18670608,'Rakousko-Uhersko']],
     'Turkey (Ottoman Empire)':[[0,'Osmanská říše'],[19221101,'Turecko']],
     'Russia':[[0,'Ruské impérium']],
     'Russia (Soviet Union)':[[0,'Ruské impérium'],[19170315,'Rusko'],[19221230,'Sovětský svaz'],[19911226,'Rusko']],
-    'German Federal Republic':[[0,'Spolková republika Německo'],[19901003,'Germany']],
+    'German Federal Republic':[[0,'Spolková republika Německo'],[19901003,'Německo']],
     'Yugoslavia':[[0,'Království Srbů, Chorvatů a Slovinců'],[19291003,'Jugoslávie'],[20030204,'Srbsko a Černá Hora']],
     'Germany':[[0,'Německý spolek'],[18660823,'Německo'],[18670701,'Severoněmecký spolek'],[18710118,'Německá říše']],
-    'Iran (Persia)':[[0,'Persie'],[19350321,'Iran']],
-    'Thailand':[[0,'Siam'],[19390624,'Thailand'],[19450907,'Siam'],[19490511,'Thailand']],
+    'Iran (Persia)':[[0,'Persie'],[19350321,'Írán']],
+    'Thailand':[[0,'Siam'],[19390624,'Thajsko'],[19450907,'Siam'],[19490511,'Thajsko']],
     'Myanmar (Burma)':[[0,'Barma'],[19890618,'Myanmar']],
-    'Sri Lanka (Ceylon)':[[0,'Cejlon'],[19720522,'Sri Lanka']],
-    'India':[[0,'Britská Indie'],[19470815,'India']],
-    'Indonesia':[[0,'Nizozemská východní Indie'],[19450817,'Indonesia']],
+    'Sri Lanka (Ceylon)':[[0,'Cejlon'],[19720522,'Srí Lanka']],
+    'India':[[0,'Britská Indie'],[19470815,'Indie']],
+    'Indonesia':[[0,'Nizozemská východní Indie'],[19450817,'Indonésie']],
     'Burkina Faso (Upper Volta)':[[0,'Horní Volta'],[19840804,'Burkina Faso']],
     'Congo, Democratic Republic of (Zaire)':[[0,'Svobodný stát Kongo'],[19081115,'Belgické Kongo'],
       [19600630,'Kongo'],[19640801,'Konžská demokratická republika'],[19711027,'Zair'],[19970517,'Konžská demokratická republika']],
@@ -91,7 +83,8 @@
     if(source==='Czechoslovakia'&&country==='SK')return [
       [0,'Československo'],[19390314,'Slovenský stát'],[19450509,'Československo']
     ];
-    return namesByDate[source]||[[0,translations[source]||source]];
+    if(Object.hasOwn(namesByDate,source))return namesByDate[source];
+    return Object.hasOwn(czechNames,source)?[[0,czechNames[source]]]:[];
   }
 
   function intervals(place,records,first,last,match){

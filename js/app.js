@@ -60,11 +60,15 @@
   }
   const fmtDate=M.formatDate;
   const normal=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function birthplace(person){
+    const place=Places.location(M.eventsOf(person).find(event=>event.type==='birth')?.location);
+    return place?Places.displayName(place):person.place||'';
+  }
   const matching=(t,q)=>{
     const query=normal(q.trim());
     return M.sortPersons(t.persons.filter(p=>{
       const names=(p.names||[]).map(name=>[name.first,name.last].filter(Boolean).join(' '));
-      return normal([M.fullname(p),p.nickname,p.callName,p.place,p.job,...names].join(' ')).includes(query);
+      return normal([M.fullname(p),p.nickname,p.callName,p.place,birthplace(p),p.job,...names].join(' ')).includes(query);
     }),db.preferences.sort);
   };
   function save(next=db,failureMessage){
@@ -97,7 +101,7 @@
       <td role="cell" class="person-name-cell"><button class="table-name" data-person="${esc(p.id)}">${avatar(p)}<span>${esc(M.fullname(p))}</span></button></td>
       <td role="cell" class="person-fact" ${p.birth?'':'data-empty'}><span class="mobile-cell-label" aria-hidden="true">Narození</span>${esc(fmtDate(p.birth))}</td>
       <td role="cell" class="person-fact" ${p.death?'':'data-empty'}><span class="mobile-cell-label" aria-hidden="true">Úmrtí</span>${esc(fmtDate(p.death))}</td>
-      <td role="cell" class="person-fact person-place" ${p.place?'':'data-empty'}><span class="mobile-cell-label" aria-hidden="true">Místo narození</span>${esc(p.place||'—')}</td>
+      <td role="cell" class="person-fact person-place" ${p.place?'':'data-empty'}><span class="mobile-cell-label" aria-hidden="true">Místo narození</span>${esc(birthplace(p)||'—')}</td>
       <td role="cell" class="person-edit-cell"><button class="btn secondary slim" data-edit="${esc(p.id)}">Upravit</button></td>
     </tr>`).join('');
     $('tableEmpty').textContent=t.persons.length?'Žádná odpovídající osoba.':'Zatím nebyla přidána žádná osoba.';
@@ -135,7 +139,7 @@
     const info=[
       ['Datum narození',birth?fmtDate(birth):''],
       ['Datum úmrtí',death?fmtDate(death):''],
-      ['Místo narození',p.place?.trim()],
+      ['Místo narození',birthplace(p).trim()],
       ['Povolání',p.job?.trim()]
     ].filter(([,value])=>value);
     const notes=M.notesOf(p);

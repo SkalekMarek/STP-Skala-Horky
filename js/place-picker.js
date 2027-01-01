@@ -26,9 +26,11 @@
       <button type="button" class="place-online">Hledat ulici nebo adresu online</button>`;
     const list=popup.querySelector('ul'), message=popup.querySelector('p'), online=popup.querySelector('button');
 
+    const matchesField=(field,place)=>P.labels(place).some(label=>P.normalize(label)===P.normalize(field.value));
+
     function selection(field){
       const previous=locations.get(field);
-      return previous&&P.normalize(previous.name)===P.normalize(field.value)?previous:P.exact(field.value,saved);
+      return previous&&matchesField(field,previous)?previous:P.exact(field.value,saved);
     }
 
     function showStatus(field){
@@ -36,7 +38,7 @@
       const history=field.parentElement.querySelector('.place-history');
       const place=selection(field);
       hint.hidden=!place;
-      hint.textContent=place?`${place.street?'Dnešní adresa':'Dnešní poloha'} · ${P.description(place)||place.name}`:'';
+      hint.textContent=place?`${place.street?'Dnešní adresa':'Dnešní poloha'} · ${P.description(place)||P.displayName(place)}`:'';
       history.hidden=true;
       const row=field.closest('[data-row="event"]');
       const recorded=row.querySelector('[name="historicalCountry"]').value;
@@ -62,7 +64,10 @@
 
     function bind(field,place){
       const value=P.location(place);
-      if(value)locations.set(field,value);
+      if(value){
+        locations.set(field,value);
+        if(matchesField(field,value))field.value=P.displayName(value);
+      }
       showStatus(field);
     }
 
@@ -115,7 +120,7 @@
 
     function optionMarkup(place,index){
       return `<li id="place-option-${index}" role="option" aria-selected="false" data-place="${index}">
-        <strong>${esc(place.name)}</strong><small>${esc(P.description(place))}</small></li>`;
+        <strong>${esc(P.displayName(place))}</strong><small>${esc(P.description(place))}</small></li>`;
     }
 
     function extend(places){
@@ -160,7 +165,7 @@
 
     function choose(place){
       const field=input;
-      field.value=place.name;
+      field.value=P.displayName(place);
       locations.set(field,place);
       close();
       field.focus({preventScroll:true});
@@ -178,7 +183,7 @@
       }
       showStatus(field);
       const matched=locations.get(field);
-      if(matched&&P.normalize(matched.name)===P.normalize(field.value)){close();return;}
+      if(matched&&matchesField(field,matched)){close();return;}
       locations.delete(field);
       open(field);
     });

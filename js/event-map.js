@@ -60,7 +60,7 @@
     function popupMarkup(group){
       const {place,events}=group;
       return `<div class="map-popup">
-        <h3>${esc(place.name)}</h3>
+        <h3>${esc(P.displayName(place))}</h3>
         <p>${esc([place.street?'Dnešní adresa':'Dnešní poloha',P.description(place)].filter(Boolean).join(' · '))}</p>
         ${eventsMarkup(events)}
       </div>`;
@@ -69,12 +69,13 @@
     function addMarker(group){
       const {place,events,id}=group;
       const L=root.L;
+      const name=P.displayName(place);
       const icon=L.divIcon({
         className:'map-pin',html:`<span aria-hidden="true">${events.length}</span>`,
         iconSize:[44,44],iconAnchor:[22,39],popupAnchor:[0,-35]
       });
-      const marker=L.marker([place.lat,place.lng],{icon,title:place.name}).addTo(layer);
-      marker.getElement().setAttribute('aria-label',place.name);
+      const marker=L.marker([place.lat,place.lng],{icon,title:name}).addTo(layer);
+      marker.getElement().setAttribute('aria-label',name);
       marker.bindPopup(popupMarkup(group),{
         maxWidth:Math.min(276,canvas.clientWidth-108),maxHeight:Math.min(210,canvas.clientHeight-104),
         autoPanPaddingTopLeft:[60,12],autoPanPaddingBottomRight:[10,14]
@@ -110,7 +111,7 @@
     function renderList(groups,unresolved){
       list.innerHTML=groups.map(({id,place,events})=>`<li>
         <button type="button" class="map-place" data-map-place="${esc(id)}" aria-controls="eventMap">
-          <span><strong>${esc(place.name)}</strong><small>${esc(P.description(place))}</small></span>
+          <span><strong>${esc(P.displayName(place))}</strong><small>${esc(P.description(place))}</small></span>
           <span class="map-count" aria-label="Počet událostí: ${events.length}">${events.length}</span>
         </button>
       </li>`).join('');
