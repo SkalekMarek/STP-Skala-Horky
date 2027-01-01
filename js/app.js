@@ -10,7 +10,54 @@
   };
   let db=M.load(storage),selected=null,page='strom',toastTimer,editorOrigin=null;
   const current=()=>db.trees.find(t=>t.id===db.active)||db.trees[0];
+  const treePanel=$('treePanel'), workspace=$('page-strom'), treeSheet=$('treeSheet'), inspectorPanel=$('inspector');
+  const compactLayout=window.matchMedia('(max-width:640px), (pointer:coarse) and (max-width:1000px) and (max-height:540px)');
   const view=new TreeView($('viewport'),$('world'),id=>select(id));
+  function placeInspector(){
+    let destination=workspace;
+    if(compactLayout.matches)destination=treeSheet;
+    else if(document.body.classList.contains('expanded'))destination=treePanel;
+    if(inspectorPanel.parentElement!==destination)destination.append(inspectorPanel);
+  }
+  function syncTreeLayout(){
+    const sidebar=$('peopleSidebar'), status=$('saveStatus');
+    view.controlsOverlay=!compactLayout.matches;
+    if(compactLayout.matches){
+      treeSheet.append(sidebar);
+      document.querySelector('.heading').append(status);
+    }else{
+      treeSheet.close();
+      treePanel.before(sidebar);
+      document.querySelector('.topbar').append(status);
+    }
+    placeInspector();
+    if(page==='strom')requestAnimationFrame(()=>view.fit());
+  }
+  function showTreeSheet(panel){
+    if(!compactLayout.matches)return;
+    treeSheet.dataset.panel=panel;
+    treeSheet.setAttribute('aria-labelledby',panel==='people'?'treePeopleTitle':'inspectorTitle');
+    if(!treeSheet.open)treeSheet.showModal();
+    const close=panel==='people'?$('closeTreePeople'):$('inspector').querySelector('[data-action="deselect"]');
+    close.focus({preventScroll:true});
+  }
+  $('treePeople').onclick=()=>showTreeSheet('people');
+  $('closeTreePeople').onclick=()=>treeSheet.close();
+  treeSheet.addEventListener('click',event=>{if(event.target===treeSheet)treeSheet.close();});
+  treeSheet.addEventListener('close',()=>closeSort());
+  compactLayout.addEventListener('change',syncTreeLayout);
+  if(window.visualViewport){
+    const viewport=window.visualViewport;
+    const positionDialogs=()=>{
+      const style=document.documentElement.style;
+      const keyboardInset=viewport.scale===1?Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop):0;
+      style.setProperty('--keyboard-inset',`${keyboardInset}px`);
+      style.setProperty('--visible-height',viewport.scale===1?`${viewport.height}px`:'100dvh');
+    };
+    viewport.addEventListener('resize',positionDialogs);
+    viewport.addEventListener('scroll',positionDialogs);
+    positionDialogs();
+  }
   const fmtDate=M.formatDate;
   const normal=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const matching=(t,q)=>{
@@ -20,12 +67,6 @@
       return normal([M.fullname(p),p.nickname,p.callName,p.place,p.job,...names].join(' ')).includes(query);
     }),db.preferences.sort);
   };
-  function relationLabel(r,i,tree){
-    if(r.kind==='association')return r.label;
-    const label=r.kind==='partner'?'Partner/ka':r.a===i?M.childLabel(M.get(tree,r.b)):'Rodič';
-    const subtype=M.relationTypeLabel(r.kind,r.type);
-    return subtype?`${label} · ${subtype}`:label;
-  }
   function save(next=db,failureMessage){
     const status=$('saveStatus');
     try{
@@ -47,7 +88,18 @@
     $('treeSelect').innerHTML=db.trees.map(a=>`<option value="${esc(a.id)}" ${a.id===db.active?'selected':''}>${esc(a.name)}</option>`).join('');
   }
   function sideList(){const t=current(),rows=matching(t,$('sidebarSearch').value);$('sideList').innerHTML=rows.length?rows.map(p=>`<button class="person-row ${esc(p.sex)}${selected===p.id?' selected':''}" data-person="${esc(p.id)}">${avatar(p)}<span class="person-info"><strong>${esc(M.fullname(p))}</strong><small>${esc(M.lifespan(p))}</small></span></button>`).join(''):'<p class="empty-list">Žádné odpovídající osoby.</p>';}
-  function table(){const t=current(),rows=matching(t,$('tableSearch').value);$('personTable').innerHTML=rows.map(p=>`<tr><td><button class="table-name" data-person="${esc(p.id)}">${avatar(p)}${esc(M.fullname(p))}</button></td><td>${esc(fmtDate(p.birth))}</td><td>${esc(fmtDate(p.death))}</td><td>${esc(p.place||'—')}</td><td><button class="btn secondary slim" data-edit="${esc(p.id)}">Upravit</button></td></tr>`).join('');$('tableEmpty').textContent=t.persons.length?'Žádná odpovídající osoba.':'Zatím nebyla přidána žádná osoba.';$('tableEmpty').hidden=!!rows.length;}
+  function table(){
+    const t=current(),rows=matching(t,$('tableSearch').value);
+    $('personTable').innerHTML=rows.map(p=>`<tr role="row">
+      <td role="cell" class="person-name-cell"><button class="table-name" data-person="${esc(p.id)}">${avatar(p)}<span>${esc(M.fullname(p))}</span></button></td>
+      <td role="cell" class="person-fact" ${p.birth?'':'data-empty'}><span class="mobile-cell-label" aria-hidden="true">Narození</span>${esc(fmtDate(p.birth))}</td>
+      <td role="cell" class="person-fact" ${p.death?'':'data-empty'}><span class="mobile-cell-label" aria-hidden="true">Úmrtí</span>${esc(fmtDate(p.death))}</td>
+      <td role="cell" class="person-fact person-place" ${p.place?'':'data-empty'}><span class="mobile-cell-label" aria-hidden="true">Místo narození</span>${esc(p.place||'—')}</td>
+      <td role="cell" class="person-edit-cell"><button class="btn secondary slim" data-edit="${esc(p.id)}">Upravit</button></td>
+    </tr>`).join('');
+    $('tableEmpty').textContent=t.persons.length?'Žádná odpovídající osoba.':'Zatím nebyla přidána žádná osoba.';
+    $('tableEmpty').hidden=!!rows.length;
+  }
   // Volby vzhledu a řazení jsou společné pro všechny místní rodokmeny.
   function updateAppearance(){
     const {theme,palette}=db.preferences;document.documentElement.dataset.theme=theme;document.documentElement.dataset.palette=palette;
@@ -70,7 +122,11 @@
   function inspector(){
     const t=current(),p=M.get(t,selected),panel=$('inspector');
     panel.hidden=!p;
-    if(!p){panel.replaceChildren();return;}
+    if(!p){
+      if(treeSheet.dataset.panel==='person')treeSheet.close();
+      panel.replaceChildren();
+      return;
+    }
     const birth=p.birth?.trim(), death=p.death?.trim();
     const years=[M.year(birth),M.year(death)].filter(Boolean).join(' – ');
     const info=[
@@ -107,7 +163,7 @@
     }).join('');
     panel.innerHTML=`
       <div class="inspector-header">
-        <h2>Detail osoby</h2>
+        <h2 id="inspectorTitle">Detail osoby</h2>
         <button class="icon-btn" data-action="deselect" aria-label="Zavřít detail" title="Zavřít detail">×</button>
       </div>
       <div class="inspector-content">
@@ -137,8 +193,10 @@
   function select(id,{go=false,fromList=false}={}){
     if(!M.get(current(),id))return;
     selected=id;
-    if(go){location.hash='strom';setPage('strom');}
+    if(go){history.pushState(null,'','#strom');setPage('strom');}
     sideList();inspector();view.highlight(id);
+    $('inspector').scrollTop=0;
+    showTreeSheet('person');
     requestAnimationFrame(()=>{
       if(selected!==id||page!=='strom')return;
       view.apply();view.center(id,fromList);
@@ -146,6 +204,7 @@
   }
   function setPage(p){
     page=['strom','osoby','nastaveni','upravit'].includes(p)?p:'strom';
+    if(page!=='strom')treeSheet.close();
     document.body.classList.toggle('tree-page',page==='strom');
     document.body.classList.toggle('person-editing',page==='upravit');
     closeSort();
@@ -168,7 +227,7 @@
     if(id&&!old)return;
     const parent=relativeTo?M.get(tree,relativeTo):null;
     const backLabel={strom:'Rodokmen',osoby:'Evidence osob',nastaveni:'Nastavení'}[page];
-    editorOrigin={page,id,focus:document.activeElement,scroll:window.scrollY,storage:storedVersion};
+    editorOrigin={page,id,sheet:treeSheet.open,focus:document.activeElement,scroll:window.scrollY,storage:storedVersion};
     setPage('upravit');
     editor.start(tree,old||M.person(),parent,backLabel);
     history.pushState(null,'','#upravit');
@@ -193,6 +252,7 @@
     setPage(destination);
     refresh(true);
     restoreEditorFocus(destination,origin,id);
+    if(destination==='strom'&&origin.sheet&&selected)showTreeSheet('person');
   }
   function backFromEditor(){
     if(editorOrigin&&mayLeaveEditor())finishEditor(editorOrigin.page,editorOrigin.id);
@@ -207,19 +267,18 @@
       if(!mayLeaveEditor()){history.pushState(null,'','#upravit');return;}
       editor.stop();editorOrigin=null;
     }
+    const previous=page;
     setPage(destination);
+    if(page!==previous)window.scrollTo(0,0);
   }
 
-  const treePanel=$('treePanel'), inspectorPanel=$('inspector');
-  const inspectorHome=inspectorPanel.parentElement;
   const fullscreenElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
   let nativeTreeFullscreen=false;
   function setTreeExpanded(expanded){
     document.body.classList.toggle('expanded',expanded);
     // Nativní fullscreen zobrazuje jen podstrom zvoleného elementu.
     // Přesouváme existující panel, aby se zachovaly jeho události a obsah.
-    const destination=expanded?treePanel:inspectorHome;
-    if(inspectorPanel.parentElement!==destination)destination.append(inspectorPanel);
+    placeInspector();
     const button=$('expand');
     button.textContent=expanded?'×':'⛶';
     button.title=expanded?'Ukončit celou obrazovku':'Zobrazit na celou obrazovku';
@@ -229,6 +288,7 @@
   }
   function enterTreeFullscreen(){
     setTreeExpanded(true);
+    if(compactLayout.matches)return;
     const request=treePanel.requestFullscreen||treePanel.webkitRequestFullscreen;
     if(request){
       // Pokud prohlížeč vlastní režim nepovolí, strom už vyplňuje celý jeho výřez.
@@ -332,7 +392,20 @@
   $('settingsForm').onsubmit=e=>{e.preventDefault();const name=$('settingsName').value.trim();if(!name){notify('Název nesmí být prázdný.');return;}const t=current();t.name=name;t.description=$('settingsNote').value.trim();const ok=save();refresh(false);if(ok)notify('Nastavení uloženo.');};
   $('newTree').onclick=newTree;$('addPerson').onclick=$('emptyAdd').onclick=()=>personForm();$('sidebarSearch').oninput=sideList;$('tableSearch').oninput=table;
   $('sideList').onclick=e=>{const b=e.target.closest('[data-person]');if(b)select(b.dataset.person,{fromList:true});};$('personTable').onclick=e=>{const b=e.target.closest('[data-edit],[data-person]');if(b){if(b.dataset.edit)personForm(b.dataset.edit);else select(b.dataset.person,{go:true});}};
-  $('inspector').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.person)select(b.dataset.person);else if(b.dataset.edit)personForm(b.dataset.edit);else if(b.dataset.unlink)unlink(b.dataset.unlink);else if(b.dataset.action==='link')relationForm();else if(b.dataset.action==='relative')personForm(null,selected);else if(b.dataset.action==='delete')removePerson();else if(b.dataset.action==='deselect'){selected=null;sideList();inspector();draw(true);$('viewport').focus({preventScroll:true});}};
+  $('inspector').onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    if(b.dataset.person)select(b.dataset.person);
+    else if(b.dataset.edit)personForm(b.dataset.edit);
+    else if(b.dataset.unlink)unlink(b.dataset.unlink);
+    else if(b.dataset.action==='link')relationForm();
+    else if(b.dataset.action==='relative')personForm(null,selected);
+    else if(b.dataset.action==='delete')removePerson();
+    else if(b.dataset.action==='deselect'){
+      selected=null;sideList();inspector();view.highlight(null);
+      if(!compactLayout.matches){view.fit();$('viewport').focus({preventScroll:true});}
+    }
+  };
   $('zoomIn').onclick=()=>view.zoom(1.2);
   $('zoomOut').onclick=()=>view.zoom(1/1.2);
   $('fit').onclick=()=>view.fit();
@@ -340,6 +413,17 @@
     if(document.body.classList.contains('expanded'))exitTreeFullscreen();
     else enterTreeFullscreen();
   };
-  $('closeModal').onclick=close;modal.addEventListener('click',e=>{if(e.target.closest('[data-cancel]'))close();});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const active=document.activeElement?.closest?.('.sort-control');if(closeSort()){active?.querySelector('.sort-toggle')?.focus();return;}if(!modal.open&&document.body.classList.contains('expanded'))exitTreeFullscreen();}});window.addEventListener('hashchange',routePage);let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(page==='strom')view.fit();},150);});
-  initAppearance();initSorting();routePage();refresh(true);save();
+  $('closeModal').onclick=close;modal.addEventListener('click',e=>{if(e.target.closest('[data-cancel]'))close();});
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    const active=document.activeElement?.closest?.('.sort-control');
+    if(closeSort()){
+      e.preventDefault();active?.querySelector('.sort-toggle')?.focus();return;
+    }
+    if(!treeSheet.open&&!modal.open&&document.body.classList.contains('expanded'))exitTreeFullscreen();
+  });
+  window.addEventListener('hashchange',routePage);
+  const treeResize=new ResizeObserver(()=>{if(page==='strom')view.resize();});
+  treeResize.observe($('viewport'));
+  syncTreeLayout();initAppearance();initSorting();routePage();refresh(true);save();
 })();

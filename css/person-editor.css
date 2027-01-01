@@ -355,18 +355,38 @@ body.person-editing main {
   .editor-content {grid-template-columns: minmax(0, 1fr)}
 }
 
-@media (max-width: 640px) {
-  .editor-header-inner {gap: 8px}
-  .editor-header-inner,.editor-layout,.editor-error {padding-inline: 12px}
+@media (max-width:640px), (pointer:coarse) and (max-width:1000px) and (max-height:540px) {
+  .person-editor form {--editor-top: calc(86px + env(safe-area-inset-top))}
+  .editor-header-inner {gap: 8px;padding-block: env(safe-area-inset-top) 8px;min-height: calc(86px + env(safe-area-inset-top))}
+  .editor-header-inner,.editor-layout,.editor-error {
+    padding-inline: max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));
+  }
   .editor-heading h1 {font-size: 23px}
-  .editor-header .btn {padding: 6px 8px;font-size: 12px}
-  .editor-layout {padding-top: 12px}
+  .editor-header .btn {padding: 8px 10px;font-size: 13px}
+  .editor-back {min-height: 44px}
+  .editor-layout {padding-top: 12px;padding-bottom: max(26px,env(safe-area-inset-bottom))}
   .editor-section {padding: 18px 14px}
-  .editor-identity {grid-template-columns: 1fr;gap: 12px}
-  .editor-portrait {border-inline-start: 0;border-top: 1px solid var(--line);padding: 12px 0 0}
+  .editor-identity {grid-template-columns: minmax(0, 1fr);gap: 12px}
+  .editor-portrait {display:flex;gap:12px;border-inline-start:0;border-top:1px solid var(--line);padding:12px 0 0}
+  .editor-portrait-actions {justify-items:start}
+  .editor-fields :is(input, select, textarea):not([type="hidden"]):not([type="checkbox"]) {font-size:16px;min-height:44px}
+  .editor-fields .editor-check {min-height:44px}
+  .editor-check input {width:20px;height:20px}
+  .editor-extra > summary {padding-block:11px}
+  .editor-action,.person-editor label.editor-file-button {min-height:44px}
+  .person-editor label.editor-file-button {align-items:center}
+  .editor-fields .event-date-fields > label select,.editor-fields .calendar-anchor input {height:46px}
+  .editor-fields .calendar-anchor input {padding-inline-end:52px}
+  .calendar-anchor .calendar-toggle {width:44px;min-height:44px;inset-block:1px}
+  .event-calendar {max-height: calc(var(--visible-height,100dvh) - var(--editor-top) - 16px)}
+  .calendar-controls {grid-template-columns:44px minmax(0,1fr) 54px 44px}
+  .calendar-controls .calendar-arrow,.editor-fields .calendar-controls :is(input,select) {height:44px}
+  .calendar-days button {height:40px}
+  .record-body {padding-inline:0}
 }
 
 @media (max-width: 380px) {
+  .record-body > .editor-fields {grid-template-columns:minmax(0,1fr)}
   .event-date-fields {grid-template-columns: minmax(0, 1fr)}
   .record-row summary {grid-template-columns: 8px minmax(0, 1fr)}
   .record-summary {grid-column: 2;align-self: start}

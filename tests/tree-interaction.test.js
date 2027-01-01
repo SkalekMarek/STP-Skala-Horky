@@ -1,7 +1,7 @@
 /* Jednotková kontrola obsluhy událostí bez prohlížeče. */
 const assert=require('node:assert/strict');
 global.Model=require('../js/model');require('../js/tree');
-function surface(){const events={},classes=new Set();return {style:{},captured:[],classList:{add(x){classes.add(x)},remove(x){classes.delete(x)},contains(x){return classes.has(x)}},addEventListener(k,f){(events[k]??=[]).push(f)},fire(k,e){for(const f of events[k]||[])f(e)},setPointerCapture(id){this.captured.push(id)}};}
+function surface(){const events={},classes=new Set();return {style:{setProperty(name,value){this[name]=value}},captured:[],classList:{add(x){classes.add(x)},remove(x){classes.delete(x)},toggle(x,on){if(on)classes.add(x);else classes.delete(x)},contains(x){return classes.has(x)}},addEventListener(k,f){(events[k]??=[]).push(f)},fire(k,e){for(const f of events[k]||[])f(e)},setPointerCapture(id){this.captured.push(id)}};}
 const view=surface(),world=surface();world.firstElementChild=surface();global.window=surface();
 const elements=new Map();global.document={getElementById(id){if(!elements.has(id))elements.set(id,{});return elements.get(id);}};
 const selected=[];const tree=new TreeUI.TreeView(view,world,id=>selected.push(id));
@@ -60,4 +60,30 @@ assert(Math.abs(tree.y+(focused.y+34)*tree.scale-view.clientHeight/2)<.01);
 assert.equal(frames.size,0);
 tree.center('p1',true);assert.equal(frames.size,1);
 tree.zoom(1.2);assert.equal(frames.size,0);
+
+// Roztažení dvou prstů drží střed gesta nad stejným bodem stromu.
+tree.fit();
+const touch=(id,x,y)=>e(card,x,y,{pointerId:id,pointerType:'touch',isPrimary:id===1});
+const anchorX=(200-tree.x)/tree.scale,anchorY=(200-tree.y)/tree.scale;
+view.fire('pointerdown',touch(1,150,200));
+view.fire('pointerdown',touch(2,250,200));
+window.fire('pointermove',touch(1,100,200));
+window.fire('pointermove',touch(2,300,200));
+assert(Math.abs(tree.scale-fullScale*2)<.01);
+assert(Math.abs(tree.x+anchorX*tree.scale-200)<.01);
+assert(Math.abs(tree.y+anchorY*tree.scale-200)<.01);
+window.fire('pointerup',touch(2,300,200));
+const afterPinchX=tree.x;
+window.fire('pointermove',touch(1,120,200));
+assert.equal(tree.x,afterPinchX+20);
+window.fire('pointercancel',touch(1,120,200));
+assert(!view.classList.contains('dragging'));
+const pinchClick=e(card,120,200);
+view.fire('click',pinchClick);assert(pinchClick.stopped);
+
+const scaleBeforeResize=tree.scale,xBeforeResize=tree.x;
+view.clientWidth+=100;
+tree.resize();
+assert.equal(tree.scale,scaleBeforeResize);
+assert.equal(tree.x,xBeforeResize+50);
 console.log('Ovládání stromu: všechny jednotkové kontroly prošly.');

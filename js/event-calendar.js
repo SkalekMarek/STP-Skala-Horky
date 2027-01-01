@@ -40,9 +40,9 @@
     const next=popup.querySelector('[data-step="1"]');
     let active=null, year, month, day;
 
-    function render(){
+    function render(updateYear=true){
       monthInput.value=String(month);
-      yearInput.value=String(year);
+      if(updateYear)yearInput.value=String(year);
       previous.disabled=year===1&&month===1;
       next.disabled=year===9999&&month===12;
       day=Math.min(day,daysInMonth(year,month));
@@ -114,15 +114,17 @@
       else if(button.dataset.step)shiftMonth(Number(button.dataset.step));
     });
     monthInput.addEventListener('change',()=>{month=Number(monthInput.value);render();});
-    function changeYear(){
+    yearInput.addEventListener('input',()=>{
       const value=Number(yearInput.value);
-      if(validYear(value))year=value;
-      render();
-    }
-    yearInput.addEventListener('change',changeYear);
+      if(!validYear(value)||value===year)return;
+      year=value;
+      render(false);
+    });
+    const normalizeYear=()=>{yearInput.value=String(year);};
+    yearInput.addEventListener('change',normalizeYear);
     popup.addEventListener('keydown',event=>{
       if(event.key==='Escape'){event.preventDefault();close(true);return;}
-      if(event.target===yearInput&&event.key==='Enter'){event.preventDefault();changeYear();focusDay();return;}
+      if(event.target===yearInput&&event.key==='Enter'){event.preventDefault();normalizeYear();focusDay();return;}
       if(!event.target.matches('[data-day]'))return;
       if(event.key==='PageUp'||event.key==='PageDown'){
         event.preventDefault();shiftMonth(event.key==='PageUp'?-1:1);focusDay();return;

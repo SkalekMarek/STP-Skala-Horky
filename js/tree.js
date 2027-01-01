@@ -94,30 +94,57 @@
       this.view=view;this.world=world;this.content=world.firstElementChild;this.onSelect=onSelect;
       this.x=0;this.y=0;this.scale=1;this.width=0;this.height=0;
       this.positions=new Map();this.focusFrame=null;this.drag=null;this.suppressClick=false;
+      this.touches=new Map();this.controlsOverlay=true;this.fitted=false;
       // Text ani fotografie na pracovní ploše nesmí spustit nativní označování či přetahování prohlížeče.
       view.addEventListener('selectstart',e=>e.preventDefault());
       view.addEventListener('dragstart',e=>e.preventDefault());
       // Rozlišení kliknutí na osobu a posunu stromu. Přetahovat lze i přímo za kartu.
       view.addEventListener('pointerdown',e=>{
-        if(e.button!==0||e.isPrimary===false)return;
-        this.suppressClick=false;
+        if(e.button!==0||(e.isPrimary===false&&e.pointerType!=='touch'))return;
         if(e.target.closest('button:not([data-node]),select,.viewport-legend,.zoom-controls,.empty-state'))return;
         this.stopFocus();
+        if(e.pointerType==='touch'){
+          if(this.touches.size===2)return;
+          this.touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+          if(this.touches.size===2){
+            this.drag=null;this.suppressClick=true;
+            view.classList.add('dragging');
+            for(const id of this.touches.keys())this.capture(id);
+            return;
+          }
+        }
+        this.suppressClick=false;
         this.drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:this.x,oy:this.y,moved:false};
       });
       // Okno zachytí i velmi rychlý pohyb mimo hranice plátna.
       window.addEventListener('pointermove',e=>{
+        if(this.touches.has(e.pointerId)){
+          if(this.touches.size===2){
+            if(e.cancelable)e.preventDefault();
+            this.pinch(e.pointerId,{x:e.clientX,y:e.clientY});
+            return;
+          }
+          this.touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        }
         const d=this.drag;if(!d||e.pointerId!==d.id)return;
         const dx=e.clientX-d.x,dy=e.clientY-d.y;
         if(!d.moved){
           if(Math.hypot(dx,dy)<5)return;
           d.moved=true;this.suppressClick=true;view.classList.add('dragging');
-          try{view.setPointerCapture(e.pointerId);}catch{/* Další pohyb zachytí okno. */}
+          this.capture(e.pointerId);
         }
         if(e.cancelable)e.preventDefault();
-        this.x=d.ox+dx;this.y=d.oy+dy;this.apply();
+        this.fitted=false;this.x=d.ox+dx;this.y=d.oy+dy;this.apply();
       },{passive:false});
-      const end=e=>{if(!this.drag||e.pointerId!==this.drag.id)return;this.drag=null;view.classList.remove('dragging');};
+      const end=e=>{
+        if(this.touches.delete(e.pointerId)&&this.touches.size===1){
+          const [[id,{x,y}]]=this.touches;
+          this.drag={id,x,y,ox:this.x,oy:this.y,moved:true};
+          return;
+        }
+        if(this.drag?.id!==e.pointerId)return;
+        this.drag=null;view.classList.remove('dragging');
+      };
       window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
       view.addEventListener('lostpointercapture',e=>{if(e.target===view)end(e);});
       // Prohlížeč může po puštění myši syntetizovat kliknutí; po posunu ho zrušíme.
@@ -129,7 +156,7 @@
         const offsets={ArrowLeft:[30,0],ArrowRight:[-30,0],ArrowUp:[0,30],ArrowDown:[0,-30]};
         if(Object.hasOwn(offsets,e.key)){
           this.stopFocus();
-          const [dx,dy]=offsets[e.key];this.x+=dx;this.y+=dy;this.apply();
+          const [dx,dy]=offsets[e.key];this.fitted=false;this.x+=dx;this.y+=dy;this.apply();
         }else if(e.key==='+')this.zoom(1.2);
         else if(e.key==='-')this.zoom(1/1.2);
         else return;
@@ -137,16 +164,36 @@
       });
       world.addEventListener('click',e=>{const btn=e.target.closest('[data-node]');if(btn)this.onSelect(btn.dataset.node);});
     }
+    capture(id){
+      try{this.view.setPointerCapture(id);}catch{/* Další pohyb zachytí okno. */}
+    }
+    pinch(id,point){
+      const start=this.touches.get(id);
+      this.touches.set(id,point);
+      if(!this.width)return;
+      const other=[...this.touches].find(([key])=>key!==id)[1];
+      const {left,top}=this.view.getBoundingClientRect();
+      const oldX=(start.x+other.x)/2-left,oldY=(start.y+other.y)/2-top;
+      const newX=(point.x+other.x)/2-left,newY=(point.y+other.y)/2-top;
+      const distance=Math.max(1,Math.hypot(start.x-other.x,start.y-other.y));
+      const factor=Math.hypot(point.x-other.x,point.y-other.y)/distance;
+      const next=Math.max(this.fitScale(),Math.min(MAX_ZOOM,this.scale*factor));
+      this.x=newX-(oldX-this.x)*next/this.scale;
+      this.y=newY-(oldY-this.y)*next/this.scale;
+      this.scale=next;this.fitted=false;this.apply();
+    }
     fitScale(){
       const {clientWidth:w,clientHeight:h}=this.view;
       if(!this.width||!w||!h)return 1;
-      return Math.min(1.12,Math.max(1,w-32)/this.width,Math.max(1,h-70)/this.height);
+      return Math.min(1.12,Math.max(1,w-32)/this.width,Math.max(1,h-(this.controlsOverlay?70:24))/this.height);
     }
     apply(){
       this.world.style.left=`${this.x}px`;
       this.world.style.top=`${this.y}px`;
       // Rozměry a text se vykreslí přímo v cílovém měřítku.
       this.content.style.zoom=String(this.scale);
+      this.content.style.setProperty('--tree-scale',this.scale);
+      this.content.classList.toggle('tree-overview',!this.controlsOverlay&&this.scale<.55);
       document.getElementById('zoomLabel').textContent=Math.round(this.scale*100)+' %';
       document.getElementById('zoomOut').disabled=!this.width||this.scale<=this.fitScale();
       document.getElementById('zoomIn').disabled=!this.width||this.scale>=MAX_ZOOM;
@@ -157,14 +204,24 @@
       const min=this.fitScale(),n=Math.max(min,Math.min(MAX_ZOOM,this.scale*f));
       if(n===this.scale)return;
       if(n===min){this.fit();return;}
+      this.fitted=false;
       this.x=cx-(cx-this.x)*n/this.scale;this.y=cy-(cy-this.y)*n/this.scale;this.scale=n;this.apply();
     }
     fit(){
       this.stopFocus();
       const {clientWidth:w,clientHeight:h}=this.view;
       if(!w||!h)return;
+      this.viewWidth=w;this.viewHeight=h;this.fitted=true;
       this.scale=this.fitScale();this.x=(w-this.width*this.scale)/2;
-      this.y=Math.max(9,(h-this.height*this.scale-48)/2);this.apply();
+      this.y=Math.max(9,(h-this.height*this.scale-(this.controlsOverlay?48:0))/2);this.apply();
+    }
+    resize(){
+      const {clientWidth:w,clientHeight:h}=this.view;
+      if(!w||!h||(w===this.viewWidth&&h===this.viewHeight))return;
+      if(this.fitted||!this.viewWidth||this.scale<this.fitScale()){this.fit();return;}
+      this.stopFocus();
+      this.x+=(w-this.viewWidth)/2;this.y+=(h-this.viewHeight)/2;
+      this.viewWidth=w;this.viewHeight=h;this.apply();
     }
     render(t,selected,fit=false){const l=layout(t);this.stopFocus();this.width=l.width;this.height=l.height;this.positions=l.pos;this.content.style.width=l.width+'px';this.content.style.height=l.height+'px';let html=`<svg width="${l.width}" height="${l.height}" aria-hidden="true">${connectors(t,l.pos)}</svg>`;
       for(const p of t.persons){const q=l.pos.get(p.id);if(!q)continue;html+=`<button class="tree-node ${esc(p.sex)}${p.id===selected?' selected':''}" type="button" data-node="${esc(p.id)}" aria-label="${esc(M.fullname(p))}" ${p.id===selected?'aria-current="true"':''} style="left:${q.x}px;top:${q.y}px">${avatar(p)}<span class="node-text"><strong>${esc(M.fullname(p))}</strong><small>${esc(M.lifespan(p))}</small></span></button>`;}
@@ -186,6 +243,7 @@
       const screenX=this.x+cx*this.scale,screenY=this.y+cy*this.scale;
       if(!fromList&&screenX>=80&&screenX<=w-80&&screenY>=50&&screenY<=h-70)return;
 
+      this.fitted=false;
       const scale=fromList?Math.max(this.scale,Math.min(1.2,Math.max(.9,this.fitScale()*1.18))):this.scale;
       const targetX=w/2-cx*scale,targetY=h/2-cy*scale;
       if(!fromList||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
