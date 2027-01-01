@@ -104,6 +104,18 @@
   }
   const earliest=d=>d.year*10000+(d.month??1)*100+(d.day??1);
   const latest=d=>d.year*10000+(d.month??12)*100+(d.day??d.days[(d.month??12)-1]);
+  function eventDateBounds(value){
+    const {date,precision,dateEnd}=splitDate(value);
+    try{
+      const start=exactDate(date);
+      if(!start)return null;
+      if(precision==='exact')return [earliest(start),latest(start)];
+      if(precision==='about')return [(start.year-1)*10000+101,(start.year+1)*10000+1231];
+      if(!isDateRange(precision))return null;
+      const end=exactDate(dateEnd);
+      return end&&earliest(start)<=latest(end)?[earliest(start),latest(end)]:null;
+    }catch{return null;}
+  }
   function eventDate(record){
     let {date,precision,dateEnd}=record;
     if(precision==='exact')({date,precision,dateEnd}=splitDate(date));
@@ -221,6 +233,6 @@
     return next;
   }
   function removePerson(t,i){t.persons=t.persons.filter(p=>p.id!==i);t.relations=t.relations.filter(r=>r.a!==i&&r.b!==i);}
-  const api={KEY,NOTE_TYPES,NAME_TYPES,EVENT_TYPES,DATE_PRECISIONS,PARENT_TYPES,PARTNER_TYPES,SORTS,PALETTES,childLabel,relationTypeLabel,notesOf,preferences,sortPersons,id,person,tree,fullname,get,year,formatDate,splitDate,calendarParts,isoDate,isDateRange,eventDate,eventDateDisplay,lifespan,eventsOf,withEvents,relationsOf,related,sample,fresh,load,save,validatePerson,generations,addRelation,replacePerson,removePerson};
+  const api={KEY,NOTE_TYPES,NAME_TYPES,EVENT_TYPES,DATE_PRECISIONS,PARENT_TYPES,PARTNER_TYPES,SORTS,PALETTES,childLabel,relationTypeLabel,notesOf,preferences,sortPersons,id,person,tree,fullname,get,year,formatDate,splitDate,calendarParts,isoDate,isDateRange,eventDate,eventDateBounds,eventDateDisplay,lifespan,eventsOf,withEvents,relationsOf,related,sample,fresh,load,save,validatePerson,generations,addRelation,replacePerson,removePerson};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Model=api;
 })(globalThis);

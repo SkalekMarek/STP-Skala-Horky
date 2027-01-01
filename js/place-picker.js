@@ -1,27 +1,29 @@
 /* Našeptávání míst v editoru. */
 (function(root){
   'use strict';
-  const M=root.Model, P=root.Places, {esc}=root.TreeUI;
+  const M=root.Model, P=root.Places, H=root.HistoricalCountries, {esc}=root.TreeUI;
 
   function field(value=''){
     const id=`event-place-${M.id()}`;
-    return `<div class="place-field">
+    return `<div class="place-field record-wide">
       <label for="${id}">Místo</label>
       <input id="${id}" name="place" value="${esc(value)}" maxlength="160" autocomplete="off"
-        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-describedby="${id}-status">
+        placeholder="Obec, ulice nebo adresa" role="combobox" aria-autocomplete="list"
+        aria-expanded="false" aria-describedby="${id}-status ${id}-history">
       <span class="place-status" id="${id}-status" hidden></span>
+      <span class="place-history" id="${id}-history" hidden></span>
     </div>`;
   }
 
   function picker(form){
-    const locations=new WeakMap();
+    const locations=new WeakMap(), historyUpdates=new WeakMap();
     let input=null, saved=[], results=[], active=-1, request=null, searchTimer, outsidePress=false;
     const popup=document.createElement('div');
     popup.className='place-suggestions';
     popup.innerHTML=`
       <ul role="listbox" aria-label="Nabídka míst" id="placeOptions"></ul>
       <p class="place-message" role="status" hidden></p>
-      <button type="button" class="place-online">Hledat místo online</button>`;
+      <button type="button" class="place-online">Hledat ulici nebo adresu online</button>`;
     const list=popup.querySelector('ul'), message=popup.querySelector('p'), online=popup.querySelector('button');
 
     function selection(field){
@@ -31,9 +33,31 @@
 
     function showStatus(field){
       const hint=field.parentElement.querySelector('.place-status');
+      const history=field.parentElement.querySelector('.place-history');
       const place=selection(field);
       hint.hidden=!place;
-      hint.textContent=place?`Na mapě · ${P.description(place)||place.name}`:'';
+      hint.textContent=place?`${place.street?'Dnešní adresa':'Dnešní poloha'} · ${P.description(place)||place.name}`:'';
+      history.hidden=true;
+      const row=field.closest('[data-row="event"]');
+      const recorded=row.querySelector('[name="historicalCountry"]').value;
+      const token={};
+      historyUpdates.set(field,token);
+      if(!place&&!recorded.trim())return;
+      let date='';
+      try{
+        date=M.eventDate({
+          date:row.querySelector('[name="date"]').value,
+          precision:row.querySelector('[name="precision"]').value,
+          dateEnd:row.querySelector('[name="dateEnd"]').value
+        });
+      }catch{/* Datum může být při psaní neúplné. */}
+      H.resolve(place,date,recorded).then(result=>{
+        if(historyUpdates.get(field)!==token||!field.isConnected)return;
+        const name=result.kind==='approximate'?`${result.name} (přibližně)`:result.name;
+        const detail=name?`Dobová země · ${name}`:H.explanation(result);
+        history.hidden=!detail;
+        history.textContent=detail;
+      });
     }
 
     function bind(field,place){
@@ -96,8 +120,7 @@
 
     function extend(places){
       if(!results.length){if(places.length)render(places);return;}
-      const current=new Set(results.map(place=>place.id));
-      const additional=places.filter(place=>!current.has(place.id));
+      const additional=places.filter(place=>!results.some(previous=>P.samePlace(place,previous)));
       list.insertAdjacentHTML('beforeend',additional.map((place,index)=>optionMarkup(place,results.length+index)).join(''));
       results=[...results,...additional];
     }
@@ -109,12 +132,12 @@
       request=controller;
       if(!automatic)render([],'Hledám místo…');
       try{
-        const found=await P.searchOnline(value,controller.signal);
+        const found=await P.searchOnline(value,controller.signal,{address:!automatic});
         if(request!==controller)return;
         const places=automatic?found.filter(place=>P.confident(place,value)):found;
         if(automatic)extend(places);
         else if(places.length)render(places);
-        else render([],'Místo se nepodařilo najít. Můžete ho uložit jako text.');
+        else render([],'Adresu se nepodařilo najít. Můžete ji uložit jako text.');
       }catch{
         if(request!==controller)return;
         if(!automatic)render([],'Vyhledávání míst je momentálně nedostupné.');
@@ -130,7 +153,7 @@
         if(input!==field||field.value.trim()!==value)return;
         const places=P.suggest(value,saved);
         if(places.length)render(places);
-        if(value.length>=3)searchTimer=setTimeout(()=>lookup(value,true),500);
+        if(value.length>=3)searchTimer=setTimeout(()=>lookup(value,true),720);
         showStatus(field);
       });
     }
@@ -146,7 +169,13 @@
 
     form.addEventListener('input',event=>{
       const field=event.target;
-      if(!field.matches('.place-field input'))return;
+      if(!field.matches('.place-field input')){
+        if(['date','dateEnd','precision','historicalCountry'].includes(field.name)){
+          const placeField=field.closest('[data-row="event"]')?.querySelector('[name="place"]');
+          if(placeField)showStatus(placeField);
+        }
+        return;
+      }
       showStatus(field);
       const matched=locations.get(field);
       if(matched&&P.normalize(matched.name)===P.normalize(field.value)){close();return;}

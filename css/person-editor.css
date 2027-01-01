@@ -394,7 +394,11 @@ body.person-editing main {
 }
 
 .place-field {position:relative;min-width:0}
+.editor-fields > label:has(> input[name="title"]) {grid-column:1/-1}
 .place-status {display:block;margin-top:4px;color:var(--muted);font-size:12px}
+.place-history {display:block;margin-top:2px;color:var(--brown);font-size:12px}
+.historical-country > summary {width:fit-content;padding:6px 0;color:var(--brown);cursor:pointer}
+.historical-country > label {max-width:320px}
 .place-suggestions {
   position:absolute;
   z-index:3;

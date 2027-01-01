@@ -14,7 +14,8 @@ Pokud prohlížeč neumožňuje místní ukládání u souborů otevřených př
 - Založení, pojmenování, výběr a odstranění rodokmenu.
 - Evidence osob: vytvoření, úprava, odstranění a vyhledávání podle jména, místa nebo povolání. Oba seznamy lze řadit podle příjmení nebo data narození vzestupně a sestupně.
 - Samostatný editor osoby s totožností a variantami jména, životními událostmi, rodinou a dalšími vztahy, typovanými poznámkami a přílohami.
-- Našeptávání míst u všech životních událostí. Česká a slovenská sídla fungují bez připojení. Po krátké prodlevě aplikace hledá napsaný název také v Open-Meteo a doplní blízké shody z celého světa. Výběr uloží souřadnice k události. Místo lze uložit i jako volný text.
+- Našeptávání obcí, ulic a adres u všech životních událostí. Česká a slovenská sídla fungují bez připojení. Online vyhledávání přes Photon a Open-Meteo doplňuje shody z celého světa. Službě se odesílá zadaný název či adresa. Výběr uloží dnešní adresu a souřadnice.
+- Editor a mapa určují dobovou zemi podle souřadnic a data události. Historické hranice pokrývají svět v letech 1886–2019 a Evropu v letech 1816–2023. Zjednodušené hranice a neúplné datum mohou vést k nejistému výsledku. V každé události lze zadat dobovou adresu a zemi podle pramene.
 - Mapa událostí seskupuje události do špendlíků podle místa. U starších údajů dohledá jednoznačná místní jména, ostatní zobrazí v seznamu míst bez souřadnic. Pro mapový podklad je potřeba připojení a otevření aplikace přes web nebo lokální HTTP server.
 - Portréty se lokálně zmenšují na max. 420 px. Přílohy se ukládají v původní velikosti do úložiště prohlížeče. Pokud prohlížeč nepovolí IndexedDB, přílohy se ukládají do dostupné kapacity `localStorage`.
 - Světlý nebo tmavý režim se čtyřmi barevnými paletami; zvolené předvolby se ukládají do prohlížeče.
@@ -50,8 +51,10 @@ Tato verze neobsahuje import ani export GEDCOM (výstup 3 – 14. 2. 2027), clou
 ## Podklady mapy
 
 - Místopis obsahuje výběr sídel z českého a slovenského exportu GeoNames z 1. 1. 2027. Název Prahy a názvy krajů jsou lokalizované. [GeoNames](https://www.geonames.org/export/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Vyhledávání mimo místní katalog používá geokódování Open-Meteo. [Dokumentace Open-Meteo](https://open-meteo.com/en/docs/geocoding-api)
+- Vyhledávání mimo místní katalog používá geokódování Photon nad daty OpenStreetMap a vyhledávání sídel Open-Meteo. [Photon](https://github.com/komoot/photon) · [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api)
 - Mapové dlaždice poskytuje OpenStreetMap a vykresluje je Leaflet 1.9.4. [OpenStreetMap](https://www.openstreetmap.org/copyright) · [Licence Leafletu](vendor/leaflet/LICENSE)
+- Výpočet dobové země používá CShapes 2.0 a CShapes-Europe. Mapový podklad a souřadnice adres jsou současné. [CShapes](https://icr.ethz.ch/data/cshapes/) · [Licence dat a zpracování](data/historical/LICENSE.md)
+- Dobové názvy vycházejí z označení v CShapes a časově rozlišených názvů doložených dalšími zdroji. [Chronologie názvů zemí GOV.UK](https://www.gov.uk/government/publications/country-names/timeline-of-country-name-changes-in-hmg-use-1919-to-present) · [České a slovenské historické dokumenty](https://www.nm.cz/en/media/press-releases/the-munich-agreement-the-hachahitler-protocol-and-other-unique-documents-in-the-czech-slovak-slovak-czech-exhibition)
 
 ## Kontrola pro členy týmu před odevzdáním
 - Otevřít aplikaci, přidat prázdný rodokmen a alespoň dvě osoby, propojit je.

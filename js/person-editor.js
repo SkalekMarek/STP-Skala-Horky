@@ -91,6 +91,11 @@
           eventDateFields(data.date)+
           input('title','Upřesnění',data.title,'maxlength="120"')+
           root.PlacePicker.field(data.place)+
+          `<details class="historical-country record-wide"${data.historicalCountry||data.historicalPlace?' open':''}>
+            <summary>Dobové označení podle pramene</summary>
+            ${input('historicalPlace','Dobový název místa nebo adresa',data.historicalPlace,'maxlength="160"')}
+            ${input('historicalCountry','Dobová země podle pramene',data.historicalCountry,'maxlength="120"')}
+          </details>`+
           area('description','Popis',data.description);
         case 'relation': return choice('other','Osoba',{'':'Vyberte…',...session.people},data.other)+
           choice('role','Tato osoba je',{'':'Vyberte vztah…',...(data.required?familyRoles:roles)},data.role)+

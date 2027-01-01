@@ -1,7 +1,7 @@
 /* Mapa životních událostí aktivního rodokmenu. */
 (function(root){
   'use strict';
-  const M=root.Model, P=root.Places, {esc}=root.TreeUI;
+  const M=root.Model, P=root.Places, H=root.HistoricalCountries, {esc}=root.TreeUI;
   const defaultCenter=[49.82,15.47];
 
   function eventTitle(event){
@@ -9,12 +9,15 @@
   }
 
   function eventsMarkup(items,unresolved=false){
-    return `<ul class="map-events">${items.map(({person,event})=>{
+    return `<ul class="map-events">${items.map(({person,event,period})=>{
       const date=event.date?M.formatDate(event.date):'';
       const action=unresolved?'data-map-edit':'data-map-person';
+      const historicalName=period?.kind==='approximate'?`${period.name} (přibližně)`:period?.name||event.historicalCountry;
       return `<li>
         ${unresolved?`<strong>${esc(event.place)}</strong>`:''}
         <span>${esc([eventTitle(event),date].filter(Boolean).join(' · '))}</span>
+        ${event.historicalPlace?`<span>${esc(event.historicalPlace)}</span>`:''}
+        ${historicalName?`<span class="map-period">${esc(historicalName)}</span>`:''}
         <button type="button" class="map-person" ${action}="${esc(person.id)}">${esc(M.fullname(person))}</button>
       </li>`;
     }).join('')}</ul>`;
@@ -58,7 +61,7 @@
       const {place,events}=group;
       return `<div class="map-popup">
         <h3>${esc(place.name)}</h3>
-        <p>${esc(P.description(place))}</p>
+        <p>${esc([place.street?'Dnešní adresa':'Dnešní poloha',P.description(place)].filter(Boolean).join(' · '))}</p>
         ${eventsMarkup(events)}
       </div>`;
     }
@@ -122,10 +125,21 @@
 
     async function show(tree){
       const sequence=++version;
+      layer?.clearLayers();
+      markers.clear();
+      list.replaceChildren();
+      empty.textContent='Načítám místa událostí…';
+      empty.hidden=false;
+      unmapped.hidden=true;
+      fit.disabled=true;
       await P.load();
       if(sequence!==version||section.hidden)return;
       const {groups,unresolved}=P.mapEvents(tree);
       startMap(groups);
+      await Promise.all(groups.flatMap(group=>group.events.map(async item=>{
+        item.period=await H.resolve(group.place,item.event.date,item.event.historicalCountry);
+      })));
+      if(sequence!==version||section.hidden)return;
       renderList(groups,unresolved);
       fit.disabled=!groups.length||!map;
       if(!map){
@@ -137,8 +151,6 @@
         }
         return;
       }
-      layer.clearLayers();
-      markers.clear();
       for(const group of groups)addMarker(group);
       fitPlaces();
     }

@@ -111,6 +111,7 @@
   text-align:center;
 }
 .map-events li {display:grid;justify-items:start;padding:5px 0;color:var(--muted);font-size:12px}
+.map-period {color:var(--brown);font-weight:600}
 .map-person {
   min-height:32px;
   padding:2px 0;
